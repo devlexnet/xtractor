@@ -24,11 +24,21 @@ pub fn extract(screenshot: &[u8]) -> Result<Extraction, String> {
     Ok(shape(vision::lines(screenshot)?))
 }
 
+/// The languages this computer's engine reads, as identifiers like `nb-NO`. Text in any other
+/// language is still read, but its own letters may come out as their nearest look-alikes.
+pub fn languages() -> Vec<String> {
+    vision::languages()
+}
+
 /// Runs the engine once, so the first Capture doesn't pay for loading it (ADR 0003).
 pub fn warm_up() {
     let started = Instant::now();
     match extract(WARMUP) {
-        Ok(_) => log::info!("Extraction engine ready after {} ms", started.elapsed().as_millis()),
+        Ok(_) => log::info!(
+            "Extraction engine ready after {} ms; it reads {}",
+            started.elapsed().as_millis(),
+            languages().join(", ")
+        ),
         Err(err) => log::error!("Extraction engine failed to warm up: {err}"),
     }
 }

@@ -2,7 +2,7 @@
 
 Copy text from anything on your screen. Press <kbd>⌃⌥W</kbd>, drag across the text, and paste. The text is read on your Mac and never leaves it.
 
-Xtractor is early: it runs on macOS 14 or later on Apple Silicon, and there is no release to download yet.
+Xtractor is early: it runs on macOS 14 or later on Apple Silicon, and there is no release to download yet. Which languages it reads depends on your macOS; Norwegian needs macOS 26.
 
 ## What it does
 

@@ -9,6 +9,7 @@ Product decisions settled in the design grilling (2026-12-12). Vocabulary lives 
 - **One Capture at a time**: while the crosshair is up or an Extraction is running, pressing the Hotkey again does nothing.
 - **Screenshot**: written to a private temporary file for a moment and deleted as soon as it has been read, also on cancel, and any leftover is removed at the next launch after a crash. It never touches the clipboard. There is no History.
 - **Extracted Text**: plain text with line breaks exactly as seen on screen and trailing spaces trimmed. Wrapped lines are not joined into paragraphs. The language is detected automatically; there is no language picker.
+- **Languages**: those the Mac's own engine reads, which grow with macOS. Norwegian is read from macOS 26 on. On an older macOS, text in a language the engine lacks is still delivered, with its own letters as their nearest look-alikes (å as ä, ø as e).
 - **How a Capture ends**:
 
   | Outcome | Destination | Clipboard | Indicator |
@@ -58,7 +59,7 @@ Opens on first launch. Its steps:
 ## Reliability
 
 - A set of Screenshots with their expected text lives in the repo: prose, code, Norwegian, dark mode and small type. They are made for the purpose, never captures of real work.
-- CI runs Extraction against the set; a drop in matched text fails the build.
+- CI runs Extraction against the set on the oldest macOS Xtractor supports and on the newest; a drop in matched text fails the build. Each of the two is told which languages its engine must read, and the Norwegian Screenshot is held to its text only where the engine reads Norwegian.
 - Speed is pinned in [ADR 0003](adr/0003-performance-budget.md).
 
 ## Distribution
@@ -79,6 +80,6 @@ The first slice was a bare bundled app that proved the whole path (Hotkey, syste
 
 - [ ] **Indentation**: Vision returns each line without its leading spaces, so code loses its indentation, which "as seen on screen" would keep. Rebuilding it from where each line sits is undecided.
 - [ ] **Language correction** is off on the evidence of generated images (ADR 0002). Revisit with the Reliability set.
-- [ ] **Older macOS**: which version added Norwegian to Vision is unchecked, so macOS 13 is not promised.
+- [ ] **A language the Mac doesn't read**: on macOS 14 and 15 nothing tells a Norwegian user why å and ø come out wrong. Whether Setup or Settings should say which languages this Mac reads is undecided.
 - [ ] **Release**: the signed and notarized DMG, the Releases page and the opt-in update check are not built. Until they are, Xtractor is built from source and makes no network request at all.
 - [ ] **Windows and Linux**: capture, the Extraction engine (Linux needs a bundled one) and the default Hotkey scheme (Ctrl+Alt acts as AltGr on European layouts) are decided in their own phases.

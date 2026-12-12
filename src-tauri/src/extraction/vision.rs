@@ -7,6 +7,20 @@ use objc2::AnyThread;
 use objc2_foundation::{NSArray, NSData, NSDictionary, NSString};
 use objc2_vision::{VNImageRequestHandler, VNRecognizeTextRequest, VNRequest, VNRequestTextRecognitionLevel};
 
+/// The languages this Mac's Vision reads at its accurate level, as identifiers like `nb-NO`. They
+/// grow with macOS: the Scandinavian languages are not there before macOS 26.
+pub fn languages() -> Vec<String> {
+    autoreleasepool(|_| {
+        let request = VNRecognizeTextRequest::new();
+        request.setRecognitionLevel(VNRequestTextRecognitionLevel::Accurate);
+        // SAFETY: the request is valid and the method only reads from it.
+        match unsafe { request.supportedRecognitionLanguagesAndReturnError() } {
+            Ok(languages) => languages.iter().map(|language| language.to_string()).collect(),
+            Err(_) => Vec::new(),
+        }
+    })
+}
+
 /// The lines of text Vision finds in an image, in reading order.
 pub fn lines(image: &[u8]) -> Result<Vec<String>, String> {
     autoreleasepool(|_| {

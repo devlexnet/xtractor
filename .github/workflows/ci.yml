@@ -1,6 +1,7 @@
 # Type checks, formatting, lints and tests on every pull request and push to main, and a lint of
 # the workflows themselves. The tests run Extraction against the Screenshots in
-# src-tauri/tests/fixtures (SPEC: Reliability), which needs macOS.
+# src-tauri/tests/fixtures (SPEC: Reliability), which needs macOS. They run on the oldest macOS
+# Xtractor supports and on the newest, because the engine's languages grow with macOS.
 name: CI
 
 on:
@@ -18,7 +19,17 @@ concurrency:
 
 jobs:
   check:
-    runs-on: macos-15
+    name: check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            must_read: en-US
+          # Norwegian is read from macOS 26 on.
+          - os: macos-26
+            must_read: en-US,nb-NO
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
 
@@ -36,6 +47,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          # The two Macs have different system libraries, so they don't share a cache.
+          key: ${{ matrix.os }}
 
       - run: pnpm install --frozen-lockfile
 
@@ -50,8 +63,21 @@ jobs:
         working-directory: src-tauri
         run: cargo clippy --all-targets -- -D warnings
 
+      - name: languages the engine reads
+        run: |
+          cat > "$RUNNER_TEMP/languages.swift" <<'SWIFT'
+          import Vision
+          let request = VNRecognizeTextRequest()
+          request.recognitionLevel = .accurate
+          print(ProcessInfo.processInfo.operatingSystemVersionString)
+          print(((try? request.supportedRecognitionLanguages()) ?? []).joined(separator: " "))
+          SWIFT
+          swift "$RUNNER_TEMP/languages.swift"
+
       - name: tests
         working-directory: src-tauri
+        env:
+          XTRACTOR_MUST_READ: ${{ matrix.must_read }}
         run: cargo test
 
   workflows:
