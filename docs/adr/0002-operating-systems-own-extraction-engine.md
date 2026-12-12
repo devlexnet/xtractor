@@ -21,6 +21,7 @@ Taken 2026-12-12 on macOS 26.6, Apple Silicon, on generated images holding Engli
 
 - The same Screenshot may give slightly different Extracted Text on different platforms.
 - Linux has no system engine and gets a bundled one in its own phase.
+- The engine's languages come with the operating system, not with Xtractor. The 30 above are macOS 26's; macOS 15 has 18 of them, without Norwegian, Danish, Swedish, Dutch, Polish, Czech, Romanian, Turkish, Indonesian and Malay. On macOS 15, in CI on 2026-12-12, Norwegian was not read: `Blåbærsyltetøy på brødskiva` came out as `Bläbærsyltetey pả bredskiva`. A bundled engine would have read the same on every version.
 - Vision's first run took 2.4 s, so the engine is warmed up at launch.
 - Language correction is off because it rewrote correct code (`println!` became `printin!` in three of four variants).
 - Look-alike characters in random strings are misread with either setting (`0O1lI` came out as `0011I`), so IDs and hashes in Extracted Text need a second look.
