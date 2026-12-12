@@ -9,7 +9,7 @@ Product decisions settled in the design grilling (2026-12-12). Vocabulary lives 
 - **One Capture at a time**: while the crosshair is up or an Extraction is running, pressing the Hotkey again does nothing.
 - **Screenshot**: written to a private temporary file for a moment and deleted as soon as it has been read, also on cancel, and any leftover is removed at the next launch after a crash. It never touches the clipboard. There is no History.
 - **Extracted Text**: plain text with line breaks exactly as seen on screen and trailing spaces trimmed. Wrapped lines are not joined into paragraphs. The language is detected automatically; there is no language picker.
-- **Languages**: those the Mac's own engine reads, which grow with macOS. Norwegian is read from macOS 26 on. On an older macOS, text in a language the engine lacks is still delivered, with its own letters as their nearest look-alikes (å as ä, ø as e).
+- **Languages**: those the Mac's own engine reads, which grow with macOS. macOS 15 reads 18 (English, French, Italian, German, Spanish, Portuguese, Chinese, Cantonese, Korean, Japanese, Russian, Ukrainian, Thai, Vietnamese and Arabic among them); macOS 26 adds Norwegian, Danish, Swedish, Dutch, Polish, Czech, Romanian, Turkish, Indonesian and Malay. On an older macOS, text in a language the engine lacks is still delivered, with its own letters as their nearest look-alikes (å as ä, ø as e).
 - **How a Capture ends**:
 
   | Outcome | Destination | Clipboard | Indicator |

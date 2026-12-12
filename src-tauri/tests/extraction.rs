@@ -55,8 +55,8 @@ fn reads_small_type() {
     matches("prose-small.png", PROSE, 0.98);
 }
 
-/// The engine's languages grow with macOS, and Norwegian is not among them before macOS 26: there
-/// å comes out as ä and ø as e, and there is nothing to hold the engine to.
+/// The engine's languages grow with macOS. Norwegian is among them on macOS 26 and not on macOS 15,
+/// where å comes out as ä and ø as e and there is nothing to hold the engine to.
 /// `the_engine_reads_what_this_mac_must` keeps this from being skipped unnoticed.
 #[test]
 fn reads_norwegian_letters() {

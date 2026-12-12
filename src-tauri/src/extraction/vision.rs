@@ -8,7 +8,7 @@ use objc2_foundation::{NSArray, NSData, NSDictionary, NSString};
 use objc2_vision::{VNImageRequestHandler, VNRecognizeTextRequest, VNRequest, VNRequestTextRecognitionLevel};
 
 /// The languages this Mac's Vision reads at its accurate level, as identifiers like `nb-NO`. They
-/// grow with macOS: the Scandinavian languages are not there before macOS 26.
+/// grow with macOS: the Scandinavian languages are there on macOS 26 and not on macOS 15.
 pub fn languages() -> Vec<String> {
     autoreleasepool(|_| {
         let request = VNRecognizeTextRequest::new();
