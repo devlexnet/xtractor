@@ -59,7 +59,7 @@ Opens on first launch. Its steps:
 ## Reliability
 
 - A set of Screenshots with their expected text lives in the repo: prose, code, Norwegian, dark mode and small type. They are made for the purpose, never captures of real work.
-- CI runs Extraction against the set on the oldest macOS Xtractor supports and on the newest; a drop in matched text fails the build. Each of the two is told which languages its engine must read, and the Norwegian Screenshot is held to its text only where the engine reads Norwegian.
+- CI runs Extraction against the set on macOS 15 and on macOS 26, the oldest and the newest GitHub offers; macOS 14 is supported but GitHub has retired it, so it is not tested; a drop in matched text fails the build. Each of the two is told which languages its engine must read, and the Norwegian Screenshot is held to its text only where the engine reads Norwegian.
 - Speed is pinned in [ADR 0003](adr/0003-performance-budget.md).
 
 ## Distribution

@@ -1,7 +1,8 @@
 # Type checks, formatting, lints and tests on every pull request and push to main, and a lint of
 # the workflows themselves. The tests run Extraction against the Screenshots in
 # src-tauri/tests/fixtures (SPEC: Reliability), which needs macOS. They run on the oldest macOS
-# Xtractor supports and on the newest, because the engine's languages grow with macOS.
+# GitHub offers (Xtractor supports macOS 14, which GitHub has retired) and on the newest, because
+# the engine's languages grow with macOS.
 name: CI
 
 on:
@@ -24,7 +25,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             must_read: en-US
           # Norwegian is read from macOS 26 on.
           - os: macos-26
