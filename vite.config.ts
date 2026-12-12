@@ -1,0 +1,19 @@
+import { resolve } from "node:path";
+import { defineConfig } from "vite";
+
+// Tauri expects a fixed port and must see Rust compile errors in the terminal.
+export default defineConfig({
+  clearScreen: false,
+  server: { port: 1430, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
+  build: {
+    target: "safari16",
+    outDir: "dist",
+    rollupOptions: {
+      input: {
+        indicator: resolve(__dirname, "indicator.html"),
+        settings: resolve(__dirname, "settings.html"),
+        setup: resolve(__dirname, "setup.html"),
+      },
+    },
+  },
+});

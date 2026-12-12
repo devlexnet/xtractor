@@ -1,0 +1,35 @@
+# Xtractor
+
+Copy text from anything on your screen. Press <kbd>⌃⌥W</kbd>, drag across the text, and paste. The text is read on your Mac and never leaves it.
+
+Xtractor is early: it runs on macOS 14 or later on Apple Silicon, and there is no release to download yet.
+
+## What it does
+
+- **Capture**: press the Hotkey in any app, mark a part of the screen with the crosshair, and let go. A small Indicator at the cursor says what happened.
+- **Copy or Open**: the text goes to the clipboard, opens as a file in an app you choose, or both.
+- **Out of the way**: Xtractor lives in the menu bar and has no window of its own. Settings holds the Hotkey, what happens after a Capture, the app and folder for opened text, and whether it starts at login.
+- **Made of glass**: on macOS 26 its windows and Indicator are Apple's Liquid Glass; on macOS 14 and 15 they use the system's blur.
+
+## Private by design
+
+- Text is read on your Mac by macOS's own text recognition. Nothing is sent anywhere.
+- The picture of the screen is deleted as soon as it has been read. There is no history.
+- macOS asks for the Screen Recording permission before any app may capture the screen; Setup walks you through it.
+
+## Build from source
+
+You need Rust, Node with pnpm, and Xcode's command line tools.
+
+```sh
+pnpm install
+pnpm app:install    # builds Xtractor.app, installs it into /Applications and opens it
+```
+
+`cd src-tauri && cargo test` runs the tests, which read the Screenshots in `src-tauri/tests/fixtures`.
+
+## How it is built
+
+A Tauri 2 app with a Rust core. The vocabulary is in [GLOSSARY.md](GLOSSARY.md), the behaviour in [docs/SPEC.md](docs/SPEC.md), and the decisions behind it in [docs/adr/](docs/adr/).
+
+MIT licensed.

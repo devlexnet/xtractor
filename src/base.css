@@ -1,0 +1,254 @@
+/* Glass: Xtractor's windows are sheets of the system's own Liquid Glass, and the page draws only
+   what sits on them. Colours follow the Mac's light or dark appearance. */
+:root {
+  color-scheme: light dark;
+  --ink: #10122a;
+  --sub: rgb(16 18 42 / 0.64);
+  /* A lighter sheet lying on the glass, for one setting or one step. */
+  --card: rgb(255 255 255 / 0.56);
+  /* A hollow in a card, for a control. */
+  --well: rgb(16 18 42 / 0.07);
+  --raised: #ffffff;
+  /* A thin veil over the glass that keeps text readable whatever is behind the window. */
+  --veil: rgb(255 255 255 / 0.3);
+  --accent: #5551f2;
+  --on-accent: #ffffff;
+  --caution: #a85a00;
+  --ui: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --round: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
+  /* Only for Extracted Text: it is raw text. */
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #f4f4fb;
+    --sub: rgb(244 244 251 / 0.66);
+    --card: rgb(255 255 255 / 0.09);
+    --well: rgb(255 255 255 / 0.12);
+    --raised: rgb(255 255 255 / 0.24);
+    --veil: rgb(14 14 26 / 0.34);
+    --accent: #9d9aff;
+    --on-accent: #14142e;
+    --caution: #ffb65c;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+}
+
+body {
+  background: var(--veil);
+  color: var(--ink);
+  font: 13px/1.45 var(--ui);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+/* The strip the window is dragged by; the traffic lights sit over its left end. */
+.bar {
+  height: 46px;
+  display: grid;
+  place-items: center;
+  font: 600 13px var(--round);
+  color: var(--sub);
+}
+
+.card {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.card + .card {
+  margin-top: 10px;
+}
+
+.card.off {
+  opacity: 0.45;
+}
+
+/* A setting on one line: its name, then its value and control at the far end. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+}
+
+.line + .line {
+  margin-top: 8px;
+}
+
+.name {
+  font-weight: 500;
+  margin-right: auto;
+}
+
+.value {
+  color: var(--sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 190px;
+}
+
+.hint,
+.note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--sub);
+}
+
+.note {
+  color: var(--caution);
+}
+
+.hint:empty,
+.note:empty {
+  display: none;
+}
+
+/* Where room is short, the explanations a first reading doesn't need are left out. */
+.compact #c-hotkey-hint,
+.compact #c-folder-does {
+  display: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  cursor: default;
+}
+
+.pill {
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: var(--well);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pill:active {
+  filter: brightness(0.92);
+}
+
+.pill:disabled {
+  opacity: 0.5;
+}
+
+.pill.primary {
+  padding: 7px 20px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 14px var(--round);
+}
+
+.link {
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.link[hidden] {
+  display: none;
+}
+
+/* The Hotkey as the keys look, and the button that re-records it. */
+.keys {
+  min-width: 64px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--well);
+  font: 600 14px var(--round);
+  letter-spacing: 0.06em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.keys.recording {
+  background: var(--accent);
+  color: var(--on-accent);
+  letter-spacing: 0;
+  font-size: 13px;
+}
+
+/* Three choices side by side; the chosen one is raised. */
+.segments {
+  display: flex;
+  margin-top: 8px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--well);
+}
+
+.segments button {
+  flex: 1;
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: none;
+  font-weight: 500;
+}
+
+.segments button[aria-checked="true"] {
+  background: var(--raised);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
+}
+
+/* A switch, as in System Settings. */
+input.switch {
+  appearance: none;
+  margin: 0;
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--well);
+  position: relative;
+  transition: background 0.15s;
+}
+
+input.switch::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: translate 0.15s;
+}
+
+input.switch:checked {
+  background: var(--accent);
+}
+
+input.switch:checked::before {
+  translate: 16px 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  input.switch,
+  input.switch::before {
+    transition: none;
+  }
+}

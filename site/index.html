@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Xtractor: copy text you can't select</title>
+    <meta name="description" content="A Mac menu bar app. Press a Hotkey, drag across any text on screen, and it is on your clipboard. Read on your Mac, never sent anywhere." />
+    <link rel="canonical" href="https://devlexnet.github.io/xtractor/" />
+    <link rel="icon" href="images/favicon.png" />
+    <meta property="og:title" content="Xtractor: copy text you can't select" />
+    <meta property="og:description" content="Press a Hotkey, drag across any text on screen, and it is on your clipboard. Read on your Mac, never sent anywhere." />
+    <meta property="og:image" content="https://devlexnet.github.io/xtractor/images/icon.png" />
+    <style>
+      /* The same Glass as the app: sheets of frosted glass over a wash of the icon's colours. */
+      :root {
+        color-scheme: light dark;
+        --ink: #10122a;
+        --sub: rgb(16 18 42 / 0.68);
+        --ground: #eceefb;
+        --glass: rgb(255 255 255 / 0.56);
+        --edge: rgb(255 255 255 / 0.7);
+        --well: rgb(16 18 42 / 0.07);
+        --accent: #5551f2;
+        --on-accent: #ffffff;
+        --violet: rgb(106 88 245 / 0.5);
+        --blue: rgb(79 142 243 / 0.42);
+        --sea: rgb(82 209 224 / 0.5);
+        --lift: 0 18px 50px rgb(50 50 130 / 0.14);
+        --round: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, "Segoe UI", sans-serif;
+        --ui: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif;
+        --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #f4f4fb;
+          --sub: rgb(244 244 251 / 0.7);
+          --ground: #0d0e1d;
+          --glass: rgb(255 255 255 / 0.08);
+          --edge: rgb(255 255 255 / 0.14);
+          --well: rgb(255 255 255 / 0.11);
+          --accent: #9d9aff;
+          --on-accent: #14142e;
+          --violet: rgb(106 88 245 / 0.42);
+          --blue: rgb(79 142 243 / 0.3);
+          --sea: rgb(82 209 224 / 0.26);
+          --lift: 0 18px 50px rgb(0 0 0 / 0.4);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { background: var(--ground); }
+      body {
+        margin: 0;
+        color: var(--ink);
+        font: 17px/1.55 var(--ui);
+        -webkit-font-smoothing: antialiased;
+        background:
+          radial-gradient(60rem 40rem at 8% -6%, var(--violet), transparent 62%),
+          radial-gradient(50rem 36rem at 96% 14%, var(--blue), transparent 62%),
+          radial-gradient(56rem 40rem at 60% 78%, var(--sea), transparent 64%);
+        background-attachment: fixed;
+        min-height: 100vh;
+      }
+      .page { max-width: 760px; margin: 0 auto; padding: 0 22px 56px; }
+      a { color: var(--accent); text-underline-offset: 3px; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+      h1, h2, h3 { font-family: var(--round); margin: 0; letter-spacing: -0.012em; }
+      h1 { font-size: clamp(2.5rem, 8.5vw, 4.25rem); line-height: 1.02; font-weight: 800; }
+      h2 { font-size: 1.75rem; line-height: 1.15; font-weight: 700; }
+      h3 { font-size: 1.0625rem; font-weight: 700; }
+      p { margin: 0; }
+      kbd {
+        font: 600 0.92em var(--round);
+        letter-spacing: 0.06em;
+        padding: 0.12em 0.5em;
+        border-radius: 8px;
+        background: var(--well);
+        white-space: nowrap;
+      }
+      code { font: 0.86em var(--mono); }
+
+      nav { display: flex; align-items: center; gap: 10px; padding: 22px 0; }
+      nav img { width: 34px; height: 34px; }
+      nav strong { font: 700 1.125rem var(--round); margin-right: auto; }
+      nav a { font-weight: 500; font-size: 0.9375rem; }
+
+      .hero { padding: 40px 0 28px; }
+      .hero p { margin-top: 20px; max-width: 34em; font-size: 1.1875rem; color: var(--sub); }
+      .get { margin-top: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+      .get small { color: var(--sub); font-size: 0.875rem; }
+      .button {
+        display: inline-block;
+        padding: 11px 24px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--on-accent);
+        font: 600 1.0625rem var(--round);
+        text-decoration: none;
+      }
+
+      .sheet {
+        margin-top: 22px;
+        padding: 28px;
+        border-radius: 28px;
+        background: var(--glass);
+        border: 1px solid var(--edge);
+        box-shadow: var(--lift);
+        -webkit-backdrop-filter: blur(26px) saturate(1.6);
+        backdrop-filter: blur(26px) saturate(1.6);
+      }
+      .sheet > p { margin-top: 12px; color: var(--sub); max-width: 38em; }
+      .sheet > p.small { font-size: 0.9375rem; }
+
+      /* The demo: a picture of a note. Its words can't be selected, only marked. */
+      .try { padding: 14px; }
+      .stage {
+        position: relative;
+        padding: 30px 26px 34px;
+        border-radius: 18px;
+        background: linear-gradient(160deg, #fbf6e9, #f1e7cf);
+        color: #2b2620;
+        font: 500 clamp(1rem, 3.6vw, 1.3125rem)/1.75 var(--round);
+        cursor: crosshair;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+        overflow: hidden;
+      }
+      .stage .line { width: fit-content; white-space: nowrap; }
+      .stage .line:first-child { font-weight: 800; font-size: 1.18em; margin-bottom: 0.3em; }
+      .mark { position: absolute; background: rgb(60 70 110 / 0.22); border: 1px solid rgb(255 255 255 / 0.9); pointer-events: none; }
+      .capsule {
+        position: absolute;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        height: 38px;
+        max-width: min(340px, calc(100% - 16px));
+        padding: 0 17px 0 8px;
+        border-radius: 19px;
+        background: rgb(255 255 255 / 0.72);
+        border: 1px solid rgb(255 255 255 / 0.85);
+        box-shadow: 0 8px 24px rgb(30 30 80 / 0.24);
+        -webkit-backdrop-filter: blur(16px) saturate(1.6);
+        backdrop-filter: blur(16px) saturate(1.6);
+        color: #10122a;
+        font: 600 13px var(--round);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .capsule[hidden], .mark[hidden] { display: none; }
+      .capsule .preview { font-weight: 400; color: rgb(16 18 42 / 0.62); overflow: hidden; text-overflow: ellipsis; }
+      .sign { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #5551f2; color: #fff; font: 700 12px var(--ui); }
+      .capsule[data-state="working"] .sign { background: none; border: 2.5px solid rgb(16 18 42 / 0.12); border-top-color: #5551f2; animation: turn 0.7s linear infinite; }
+      .capsule[data-state="copied"] .sign::before { content: "✓"; }
+      .capsule[data-state="none"] .sign { background: #f0a020; color: #2a1a00; }
+      .capsule[data-state="none"] .sign::before { content: "!"; }
+      @keyframes turn { to { rotate: 1turn; } }
+
+      .clip { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 18px; padding: 16px 12px 6px; }
+      .clip h3 { flex: none; font-size: 0.9375rem; line-height: 1.6; }
+      .clip pre { flex: 1 1 14em; margin: 0; min-height: 3.2em; font: 0.875rem/1.6 var(--mono); color: var(--sub); white-space: pre-wrap; overflow-wrap: anywhere; }
+      .clip button {
+        flex: none;
+        padding: 5px 14px;
+        border: none;
+        border-radius: 999px;
+        background: var(--well);
+        color: inherit;
+        font: 500 0.875rem var(--ui);
+        cursor: pointer;
+      }
+
+      ol.moves { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(3, 1fr); counter-reset: move; }
+      ol.moves li { counter-increment: move; padding: 16px; border-radius: 18px; background: var(--well); font-size: 0.9375rem; color: var(--sub); }
+      ol.moves li::before {
+        content: counter(move);
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        margin-bottom: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--on-accent);
+        font: 700 0.875rem var(--round);
+      }
+      ol.moves h3 { color: var(--ink); margin-bottom: 4px; }
+
+      dl { margin: 18px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; }
+      dt { font: 700 1rem var(--round); }
+      dd { margin: 0; color: var(--sub); }
+
+      ul.plain, ol.steps { margin: 16px 0 0; padding-left: 1.2em; color: var(--sub); max-width: 38em; }
+      ul.plain li, ol.steps li { margin-top: 8px; }
+      ul.plain li::marker { color: var(--accent); }
+      pre.cmd { margin: 14px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--well); font: 0.875rem/1.6 var(--mono); overflow-x: auto; }
+
+      footer { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 0.9375rem; color: var(--sub); }
+      footer span { margin-right: auto; }
+
+      @media (max-width: 620px) {
+        .sheet { padding: 22px 18px; border-radius: 24px; }
+        .try { padding: 10px; }
+        .stage { padding: 22px 16px 26px; }
+        ol.moves { grid-template-columns: 1fr; }
+        dl { grid-template-columns: 1fr; gap: 2px; }
+        dd { margin-bottom: 10px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .capsule[data-state="working"] .sign { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <nav>
+        <img src="images/icon.png" alt="" />
+        <strong>Xtractor</strong>
+        <a href="https://github.com/devlexnet/xtractor">GitHub</a>
+      </nav>
+
+      <main>
+        <header class="hero">
+          <h1>Copy text you can't select.</h1>
+          <p>
+            Press <kbd>⌃⌥W</kbd>, drag across any text on your screen, and it is on your clipboard. A photo, a video,
+            a scanned page, a locked PDF. Read on your Mac, never sent anywhere.
+          </p>
+          <div class="get">
+            <a class="button" href="#install">Get Xtractor for Mac</a>
+            <small>Free and open source. macOS 14 or later, Apple Silicon.</small>
+          </div>
+        </header>
+
+        <section class="sheet try" aria-labelledby="try-name">
+          <div class="stage" id="stage" role="img" aria-label="A picture of a handwritten note with the cabin's Wi-Fi details. Drag across it to mark the text to read.">
+            <div class="line">Wi-Fi at the cabin</div>
+            <div class="line">Network: Fjellstua-5G</div>
+            <div class="line">Password: blaabaer-og-vafler-42</div>
+            <div class="line">The router is behind the bookshelf.</div>
+            <div class="line">If it drops, call Ingrid: 555 0142</div>
+            <div class="mark" id="mark" hidden></div>
+            <div class="capsule" id="capsule" hidden><span class="sign" aria-hidden="true"></span><span id="says"></span><span class="preview" id="preview"></span></div>
+          </div>
+          <div class="clip">
+            <h3 id="try-name">On your clipboard</h3>
+            <pre id="clip" aria-live="polite">Try it here: drag across the note above.</pre>
+            <button id="play" type="button">Show me</button>
+          </div>
+        </section>
+
+        <section class="sheet">
+          <h2>Three moves</h2>
+          <ol class="moves">
+            <li><h3>Press the Hotkey</h3>The pointer turns into the crosshair you know from macOS screenshots. Esc backs out.</li>
+            <li><h3>Drag across the text</h3>Let go, and a small note by the pointer says "Copied" with the first few words.</li>
+            <li><h3>Paste</h3>The text is plain, with its line breaks as they were on screen.</li>
+          </ol>
+          <p class="small">About a fifth of a second passes between letting go and "Copied": 220 ms in our test on an Apple Silicon Mac.</p>
+        </section>
+
+        <section class="sheet">
+          <h2>You choose where the text goes</h2>
+          <dl>
+            <dt>Copy</dt>
+            <dd>To the clipboard, ready to paste. This is how Xtractor starts out.</dd>
+            <dt>Open</dt>
+            <dd>As a new text file in TextEdit, or in any app you pick. Files go to a temporary folder, or to a folder of yours if you want to keep them.</dd>
+            <dt>Both</dt>
+            <dd>Copied first, then opened.</dd>
+          </dl>
+          <p class="small">The Hotkey is yours to change too, in Setup or later in Settings.</p>
+        </section>
+
+        <section class="sheet">
+          <h2>What you capture stays on your Mac</h2>
+          <ul class="plain">
+            <li>The text is read by macOS's own text recognition, on your Mac. Xtractor makes no network requests.</li>
+            <li>The picture of what you marked is deleted as soon as it has been read. It never touches your clipboard.</li>
+            <li>There is no history, no account and no log of what was read.</li>
+            <li>The language is found automatically. It is tested with English and Norwegian.</li>
+            <li>The code is open: <a href="https://github.com/devlexnet/xtractor">read it on GitHub</a>.</li>
+          </ul>
+        </section>
+
+        <section class="sheet" id="install">
+          <h2>Install</h2>
+          <p>Xtractor is new, and there is no ready-made download yet. Until there is, build it from the source. You need Xcode's command line tools, Rust and pnpm.</p>
+          <pre class="cmd">git clone https://github.com/devlexnet/xtractor
+cd xtractor
+pnpm install
+pnpm app:install</pre>
+          <ol class="steps">
+            <li>The last command builds Xtractor, puts it in Applications and opens it.</li>
+            <li>Setup asks for the Screen Recording permission, which macOS requires of any app that reads the screen, and lets you try a first Capture.</li>
+            <li>Then look for the small viewfinder in your menu bar.</li>
+          </ol>
+          <p class="small">On macOS 26, Xtractor's windows are made of Apple's Liquid Glass. On macOS 14 and 15 they use the system's blur.</p>
+        </section>
+      </main>
+
+      <footer>
+        <span>Xtractor is MIT-licensed.</span>
+        <a href="https://github.com/devlexnet/xtractor/blob/main/LICENSE">License</a>
+        <a href="https://github.com/devlexnet/xtractor/issues/new">Report a problem</a>
+        <a href="https://github.com/devlexnet/zpeak">Zpeak, its sibling</a>
+      </footer>
+    </div>
+
+    <script>
+      // The demo. It reads nothing: it knows the note's words and gives back the ones you marked.
+      const stage = document.getElementById("stage");
+      const mark = document.getElementById("mark");
+      const capsule = document.getElementById("capsule");
+      const says = document.getElementById("says");
+      const preview = document.getElementById("preview");
+      const clip = document.getElementById("clip");
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      for (const line of stage.querySelectorAll(".line")) {
+        line.innerHTML = line.textContent.split(" ").map((word) => "<span>" + word + "</span>").join(" ");
+      }
+      const words = [...stage.querySelectorAll(".line span")];
+
+      let from = null;
+      let playing = 0;
+      let pending;
+
+      const inStage = (e) => {
+        const box = stage.getBoundingClientRect();
+        return { x: Math.min(Math.max(e.clientX - box.left, 0), box.width), y: Math.min(Math.max(e.clientY - box.top, 0), box.height) };
+      };
+      const region = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+
+      function draw(r) {
+        mark.hidden = false;
+        mark.style.left = r.x + "px";
+        mark.style.top = r.y + "px";
+        mark.style.width = r.w + "px";
+        mark.style.height = r.h + "px";
+      }
+
+      /** The words whose middles lie inside the Region, line by line. */
+      function read(r) {
+        const box = stage.getBoundingClientRect();
+        const lines = new Map();
+        for (const word of words) {
+          const w = word.getBoundingClientRect();
+          const x = w.left - box.left + w.width / 2;
+          const y = w.top - box.top + w.height / 2;
+          if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) continue;
+          lines.set(word.parentElement, [...(lines.get(word.parentElement) || []), word.textContent]);
+        }
+        return [...lines.values()].map((line) => line.join(" ")).join("\n");
+      }
+
+      function show(state, label, text, at) {
+        capsule.dataset.state = state;
+        says.textContent = label;
+        preview.textContent = text.length > 44 ? text.slice(0, 43) + "…" : text;
+        capsule.hidden = false;
+        if (!at) return;
+        const box = stage.getBoundingClientRect();
+        capsule.style.left = Math.max(8, Math.min(at.x + 8, box.width - capsule.offsetWidth - 8)) + "px";
+        capsule.style.top = Math.max(8, Math.min(at.y + 8, box.height - 46)) + "px";
+      }
+
+      function release(r, at) {
+        mark.hidden = true;
+        clearTimeout(pending);
+        const text = read(r);
+        const done = () => {
+          if (!text) {
+            show("none", "No text found", "", at);
+            clip.textContent = "Nothing was marked. The clipboard is left as it was.";
+          } else {
+            show("copied", "Copied", text.replace(/\n/g, " "), at);
+            clip.textContent = text;
+          }
+          const box = stage.getBoundingClientRect();
+          capsule.style.left = Math.max(8, Math.min(at.x + 8, box.width - capsule.offsetWidth - 8)) + "px";
+          pending = setTimeout(() => (capsule.hidden = true), 2600);
+        };
+        if (still) return done();
+        show("working", "Reading…", "", at);
+        pending = setTimeout(done, 220);
+      }
+
+      stage.addEventListener("pointerdown", (e) => {
+        playing++;
+        from = inStage(e);
+        capsule.hidden = true;
+        clearTimeout(pending);
+        stage.setPointerCapture(e.pointerId);
+        draw(region(from, from));
+        e.preventDefault();
+      });
+      stage.addEventListener("pointermove", (e) => from && draw(region(from, inStage(e))));
+      stage.addEventListener("pointerup", (e) => {
+        if (!from) return;
+        const to = inStage(e);
+        release(region(from, to), to);
+        from = null;
+      });
+      stage.addEventListener("pointercancel", () => { from = null; mark.hidden = true; });
+
+      /** Marks the network name and the password, as a visitor might. */
+      function play() {
+        const run = ++playing;
+        const box = stage.getBoundingClientRect();
+        const lines = [...stage.querySelectorAll(".line")].slice(1, 3).map((line) => line.getBoundingClientRect());
+        const a = { x: lines[0].left - box.left - 8, y: lines[0].top - box.top - 2 };
+        const b = { x: Math.max(lines[0].right, lines[1].right) - box.left + 8, y: lines[1].bottom - box.top + 2 };
+        capsule.hidden = true;
+        clearTimeout(pending);
+        if (still) return release(region(a, b), b);
+        const began = performance.now();
+        const step = (now) => {
+          if (run !== playing) return;
+          const t = Math.min((now - began) / 900, 1);
+          const eased = 1 - Math.pow(1 - t, 3);
+          const to = { x: a.x + (b.x - a.x) * eased, y: a.y + (b.y - a.y) * eased };
+          draw(region(a, to));
+          if (t < 1) requestAnimationFrame(step);
+          else release(region(a, b), b);
+        };
+        requestAnimationFrame(step);
+      }
+      document.getElementById("play").addEventListener("click", play);
+      // Once, on arrival, so the page shows what Xtractor does before a word is read.
+      if (!still) setTimeout(() => playing === 0 && play(), 700);
+    </script>
+  </body>
+</html>

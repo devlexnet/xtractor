@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Set up Xtractor</title>
+    <link rel="stylesheet" href="/src/setup.css" />
+  </head>
+  <body>
+    <header class="bar" data-tauri-drag-region>Set up Xtractor</header>
+    <ol class="steps" aria-label="Setup steps">
+      <li data-rail="1">See the screen</li>
+      <li data-rail="2">Try a Capture</li>
+      <li data-rail="3">Make it yours</li>
+    </ol>
+
+    <section data-step="1" hidden>
+      <h1>Let Xtractor see the screen</h1>
+      <p>
+        Xtractor takes a picture of the part of the screen you mark, reads the text in it on this Mac, and deletes the
+        picture. Nothing leaves your Mac.
+      </p>
+      <p>macOS asks for the Screen Recording permission before any app may do that.</p>
+      <p class="card" id="after-allow" hidden>
+        In System Settings, turn on <strong>Xtractor</strong> under Screen &amp; System Audio Recording. macOS then
+        offers to quit and reopen Xtractor, and Setup carries on from here.
+      </p>
+      <footer>
+        <button class="pill primary" id="allow">Allow Screen Recording</button>
+        <button class="pill" id="reopen" hidden>Quit and reopen Xtractor</button>
+      </footer>
+    </section>
+
+    <section data-step="2" hidden>
+      <h1>Try a Capture</h1>
+      <p>Press <button class="keys" id="trial-hotkey" aria-label="The Hotkey. Click to change it."></button> then drag across the note below and let go.</p>
+      <div class="sample" id="sample">
+        Dinner on Friday at eight.<br />
+        Bring the blue folder.
+      </div>
+      <div class="read" role="status">
+        <p class="hint" id="waiting">Nothing happens when you press it? Another app may use those keys. Click the keys above to choose others.</p>
+        <p class="note" id="trial-note"></p>
+        <p class="said" id="said" hidden></p>
+        <pre id="text" hidden></pre>
+      </div>
+      <footer>
+        <button class="pill primary" id="tried" disabled>Continue</button>
+        <button class="link" id="skip">Skip this step</button>
+      </footer>
+    </section>
+
+    <section data-step="3" hidden>
+      <h1>Make it yours</h1>
+      <p>Everything here can be changed later, in Settings from the menu bar icon.</p>
+      <div id="controls" class="compact"></div>
+      <p class="note" id="finish-note" role="alert"></p>
+      <footer>
+        <button class="pill primary" id="finish">Finish setup</button>
+      </footer>
+    </section>
+
+    <script type="module" src="/src/setup.ts"></script>
+  </body>
+</html>

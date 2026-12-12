@@ -1,0 +1,141 @@
+@import "./base.css";
+
+body {
+  display: flex;
+  flex-direction: column;
+  padding: 0 30px 24px;
+}
+
+.bar {
+  margin: 0 -30px;
+  flex: none;
+}
+
+/* The three steps are a real sequence, so they are numbered. */
+.steps {
+  display: flex;
+  gap: 8px;
+  margin: 2px 0 24px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font: 500 12px var(--round);
+  color: var(--sub);
+}
+
+.steps li {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--well);
+  text-align: center;
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step) ". ";
+}
+
+.steps li[aria-current="step"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+section[hidden] {
+  display: none;
+}
+
+h1 {
+  margin: 0 0 10px;
+  font: 700 26px/1.15 var(--round);
+  letter-spacing: -0.01em;
+}
+
+section > p {
+  margin: 0 0 10px;
+  max-width: 50ch;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+section > p.card {
+  margin-top: 6px;
+  max-width: none;
+}
+
+section > p.note:empty {
+  display: none;
+}
+
+section > p .keys {
+  margin: 0 2px;
+}
+
+/* The note to mark: it stands in for text in some other app. */
+.sample {
+  align-self: flex-start;
+  margin: 12px 0 18px;
+  padding: 14px 20px;
+  border-radius: 14px;
+  background: var(--card);
+  font: 500 18px/1.5 var(--round);
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition: outline-color 0.25s;
+}
+
+/* Once it has been read, it keeps the outline of the Region that was marked. */
+.sample.read-ok {
+  outline-color: var(--accent);
+}
+
+.read {
+  min-height: 84px;
+}
+
+.read p {
+  margin: 0 0 4px;
+}
+
+.said {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+pre {
+  margin: 0;
+  font: 12px/1.5 var(--mono);
+  color: var(--sub);
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+#controls {
+  margin-top: 6px;
+}
+
+footer {
+  margin-top: auto;
+  padding-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+footer .link {
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sample {
+    transition: none;
+  }
+}

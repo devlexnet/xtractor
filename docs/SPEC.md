@@ -1,0 +1,84 @@
+# Xtractor v1 spec
+
+Product decisions settled in the design grilling (2026-12-12). Vocabulary lives in [GLOSSARY.md](../GLOSSARY.md); architectural decisions in [docs/adr/](adr/). This file holds only what neither covers.
+
+## Behaviour
+
+- **Trigger**: a Capture starts only from the Hotkey or from Capture in the Tray menu, over any app.
+- **Marking the Region**: on macOS, the system's own crosshair (the one from ⌘⇧4), in its region-only, silent mode. Esc cancels: nothing is delivered and the clipboard is untouched. There is no window capture, full-screen capture, image file or clipboard image as a source.
+- **One Capture at a time**: while the crosshair is up or an Extraction is running, pressing the Hotkey again does nothing.
+- **Screenshot**: written to a private temporary file for a moment and deleted as soon as it has been read, also on cancel, and any leftover is removed at the next launch after a crash. It never touches the clipboard. There is no History.
+- **Extracted Text**: plain text with line breaks exactly as seen on screen and trailing spaces trimmed. Wrapped lines are not joined into paragraphs. The language is detected automatically; there is no language picker.
+- **How a Capture ends**:
+
+  | Outcome | Destination | Clipboard | Indicator |
+  |---|---|---|---|
+  | Extracted Text | delivered | set, when Copy is on | "Copied" with the first few words |
+  | No Text | nothing sent | untouched | "No text found" |
+  | Extraction Failure | nothing sent | untouched | "Couldn't read that" |
+
+  A slow Extraction of a very large Region has no time limit.
+- **Indicator**: appears at the mouse cursor, which sits on the Region's corner at release. It shows that Extraction is running, then the outcome, and leaves by itself after about a second. It never takes focus. Xtractor makes no sound, ever.
+- **Tray icon**: shows a working state while an Extraction runs, and a warning when the Hotkey could not be registered.
+- **Permission missing**: if Screen Recording is not granted when the Hotkey is pressed, Xtractor opens Setup at the permission step instead of capturing.
+- **Hotkey taken**: if another app holds the Hotkey, the Tray icon shows a warning and Settings asks for a different one.
+- **Changing the Hotkey**: in Settings or in Setup, the user clicks the keys shown and presses new ones; Esc or a click elsewhere keeps the old ones. While new keys are being recorded Xtractor lets go of the current Hotkey, so pressing it there starts no Capture. A Hotkey needs at least one modifier key.
+- **Default Hotkey (macOS)**: ⌃⌥W, rebindable. It sits under the left hand, leaving the mouse hand free for the drag, and avoids Zpeak's letters (R, L, M, X, P, S) and the ⌃⌥ set of Rectangle, a common window manager, which takes D, E, T, F, G, U, I, J, K, C, N and B (⌃⌥T was the first choice and collided with it on the first test Mac).
+
+## Destinations
+
+- One setting chooses the Destination: Copy (the default), Open, or both. There is one Hotkey; nothing is asked after a Capture.
+- **Open** writes a new timestamped `.txt` file each time and hands it to the Reader App.
+- **Where the files go**: the system's temporary folder, where cleanup is left to the operating system, unless the user chooses a folder of their own. In a chosen folder Xtractor never deletes a file; if the folder is gone at the next Capture it is made again.
+- **Reader App**: the system's default app for `.txt` files, unless the user picks another in Settings.
+- **Both**: Copy happens first, then Open.
+- **Open fails** (the Reader App is gone or refuses the file): Xtractor does Copy instead and the Indicator says so.
+
+## Setup
+
+Opens on first launch. Its steps:
+
+1. Screen Recording, granted in System Settings.
+2. A trial Capture: the user presses the Hotkey and marks a sample. The Hotkey can be changed right there, which is also the way out when another app holds it.
+3. The user's own choices, each with a working default so the step can be passed with one click: Hotkey, Destination, Reader App, the folder for opened files, and start at login (on by default, applied when Setup ends).
+
+## Settings and Tray
+
+- There is no main window.
+- **Tray menu**: Capture · Settings… · Quit Xtractor.
+- **Settings**: one small window holding Hotkey, Destination, Reader App, the folder for opened files and start at login. Each change applies at once; there is no Save button.
+
+## Look
+
+- **Glass**: Settings, Setup and the Indicator are sheets of the system's own material with the controls drawn on them. On macOS 26 that material is Apple's Liquid Glass; on macOS 14 and 15, which have none, it is the system's blur.
+- The Indicator is a capsule: a round sign (turning while it reads, a tick when done, an amber mark when there is nothing to paste), a word or two, and the first words of the text.
+- Colours follow the Mac's light or dark appearance. One accent, the violet of the icon. Type is the system's own, rounded for headings and for the Hotkey.
+- **Icon**: a viewfinder marking a Region with a text cursor inside it, on a wash from violet through blue to sea green. The Tray icon is the same viewfinder and cursor in one colour.
+
+## Reliability
+
+- A set of Screenshots with their expected text lives in the repo: prose, code, Norwegian, dark mode and small type. They are made for the purpose, never captures of real work.
+- CI runs Extraction against the set; a drop in matched text fails the build.
+- Speed is pinned in [ADR 0003](adr/0003-performance-budget.md).
+
+## Distribution
+
+- Named Xtractor, identifier `net.devlex.xtractor`, MIT-licensed, on GitHub under `devlexnet`, shipped as a signed DMG through Releases.
+- Requires macOS 14 or later on Apple Silicon.
+- The only network request is an opt-in daily update check.
+
+## Out of v1
+
+QR codes and barcodes · table structure · handwriting tuning · translation · History · window and full-screen capture · image files as a source · editing the text before it is delivered · joining wrapped lines · a second Hotkey for Open · Windows and Linux.
+
+## Build order
+
+The first slice was a bare bundled app that proved the whole path (Hotkey, system crosshair, Extraction, Copy) and measured it against the budget in ADR 0003. It passed on 2026-12-12 ([ADR 0004](adr/0004-the-systems-own-crosshair.md)); the Indicator, Destinations, Setup and Settings followed it.
+
+## Open items
+
+- [ ] **Indentation**: Vision returns each line without its leading spaces, so code loses its indentation, which "as seen on screen" would keep. Rebuilding it from where each line sits is undecided.
+- [ ] **Language correction** is off on the evidence of generated images (ADR 0002). Revisit with the Reliability set.
+- [ ] **Older macOS**: which version added Norwegian to Vision is unchecked, so macOS 13 is not promised.
+- [ ] **Release**: the signed and notarized DMG, the Releases page and the opt-in update check are not built. Until they are, Xtractor is built from source and makes no network request at all.
+- [ ] **Windows and Linux**: capture, the Extraction engine (Linux needs a bundled one) and the default Hotkey scheme (Ctrl+Alt acts as AltGr on European layouts) are decided in their own phases.

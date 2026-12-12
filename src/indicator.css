@@ -1,0 +1,92 @@
+@import "./base.css";
+
+html,
+body {
+  overflow: hidden;
+}
+
+/* The panel is clear; only the capsule shows, on a capsule of glass the same shape. */
+body {
+  background: transparent;
+  padding: 10px;
+}
+
+.capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  max-width: 372px;
+  padding: 0 17px 0 8px;
+  border-radius: 19px;
+  /* A breath of the veil, so the words hold over a busy screen. */
+  background: var(--veil);
+  font: 600 13px var(--round);
+  white-space: nowrap;
+}
+
+/* Without glass behind it, the capsule has to be its own surface. */
+[data-glass="false"] .capsule {
+  background: color-mix(in srgb, Canvas 88%, transparent);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.25);
+}
+
+.preview {
+  font-weight: 400;
+  color: var(--sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview:empty {
+  display: none;
+}
+
+/* The round sign at the front: turning while it reads, a tick when done, a mark for trouble. */
+.sign {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 12px var(--ui);
+}
+
+.capsule[data-state="ended"] .sign::before {
+  content: "✓";
+}
+
+.capsule[data-state="working"] .sign {
+  background: none;
+  border: 2.5px solid var(--well);
+  border-top-color: var(--accent);
+  animation: turn 0.7s linear infinite;
+}
+
+.capsule[data-how="no_text"] .sign,
+.capsule[data-how="failed"] .sign,
+.capsule[data-how="copied_instead"] .sign {
+  background: #f0a020;
+  color: #2a1a00;
+}
+
+.capsule[data-how="no_text"] .sign::before,
+.capsule[data-how="failed"] .sign::before,
+.capsule[data-how="copied_instead"] .sign::before {
+  content: "!";
+}
+
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capsule[data-state="working"] .sign {
+    animation: none;
+  }
+}
