@@ -96,6 +96,74 @@ fn reads_code_without_rewriting_it() {
     matches("code.png", "fn main() {\nprintln!(\"hello {}\", 42);\n}", 0.97);
 }
 
+/// A Region marked close round the text: before the Screenshot was given a border, the first line
+/// was lost and the G came out as €.
+#[test]
+fn reads_text_that_touches_the_edge() {
+    matches("close-list.png", "- eggs\n- milk\n- 2 kg flour", 1.0);
+    matches("close-word.png", "Fjellstua-5G", 1.0);
+}
+
+/// Type of 8 and 9 px, as on a display that is not Retina: read once it came out as
+/// `V2.13.0 (DUI0 4471`; read again enlarged it is right.
+#[test]
+fn reads_very_small_type() {
+    matches("small-grey.png", "v2.13.0 (build 4471)", 1.0);
+    matches("small-8px.png", "Last updated 3 minutes ago", 1.0);
+}
+
+/// The engine gives a key and its value as two pieces and the braces out of order; they come out
+/// as seen. It still drops the opening brace and reads the W as w, which the floor allows for.
+#[test]
+fn puts_pieces_back_in_their_lines() {
+    matches(
+        "json-dark.png",
+        "{\n\"hotkey\": \"control+alt+KeyW\",\n\"set_up\": true\n}",
+        0.93,
+    );
+}
+
+/// A tool, not a check: scores every `name.png` in the folder XTRACTOR_SCORE names against the
+/// text in `name.txt`, to compare two ways of reading on the same Screenshots.
+/// `XTRACTOR_SCORE=folder cargo test --test extraction scores -- --ignored --nocapture`
+#[test]
+#[ignore = "a measuring tool; needs XTRACTOR_SCORE"]
+fn scores_a_folder_of_screenshots() {
+    let folder = std::env::var("XTRACTOR_SCORE").expect("XTRACTOR_SCORE names a folder");
+    let mut pictures: Vec<_> = std::fs::read_dir(&folder)
+        .expect("folder")
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|extension| extension == "png"))
+        .collect();
+    pictures.sort();
+    let (mut exact, mut matched, mut spent) = (0, 0.0, 0);
+    for picture in &pictures {
+        let expected = std::fs::read_to_string(picture.with_extension("txt")).expect("expected text");
+        let started = std::time::Instant::now();
+        let text = match extract(&std::fs::read(picture).expect("picture")) {
+            Ok(Extraction::Text(text)) => text,
+            Ok(Extraction::NoText) => String::new(),
+            Err(err) => format!("Extraction Failure: {err}"),
+        };
+        spent += started.elapsed().as_millis();
+        let score = (1.0 - distance(&expected, &text) as f64 / expected.chars().count() as f64).max(0.0);
+        matched += score;
+        if text == expected {
+            exact += 1;
+        } else {
+            let name = picture.file_stem().unwrap_or_default().to_string_lossy();
+            println!("{score:.2} {name}: {text:?}");
+        }
+    }
+    let count = pictures.len();
+    println!(
+        "{exact} of {count} exact; matched {:.3}; {} ms each",
+        matched / count as f64,
+        spent / count.max(1) as u128
+    );
+}
+
 #[test]
 fn a_blank_screenshot_is_no_text() {
     assert_eq!(read("blank.png"), Ok(Extraction::NoText));

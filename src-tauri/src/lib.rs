@@ -59,6 +59,7 @@ pub fn run() {
             tray::create(app)?;
             indicator::create(app)?;
             hotkey::register(app);
+            settings::refresh_start_at_login(app);
             log::info!(
                 "Xtractor {} started; Screen Recording granted: {}",
                 env!("CARGO_PKG_VERSION"),

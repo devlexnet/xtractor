@@ -16,6 +16,23 @@ func png(_ text: String, px: CGFloat, dark: Bool, mono: Bool, cols: CGFloat, row
   try rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
 }
 
+/// A Screenshot as a Region marked close round the text gives it: `margin` points of background
+/// and no more, at one pixel a point, as on a display that is not Retina.
+func close(_ text: String, px: CGFloat, margin: CGFloat, mono: Bool = false, ink: NSColor = .black, paper: NSColor = .white, to path: String) throws {
+  let font = mono ? NSFont(name: "Menlo", size: px)! : NSFont.systemFont(ofSize: px)
+  let s = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: ink])
+  let size = s.boundingRect(with: NSSize(width: 2000, height: 2000), options: [.usesLineFragmentOrigin]).size
+  let w = Int(ceil(size.width + 2 * margin)), h = Int(ceil(size.height + 2 * margin))
+  let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+  NSGraphicsContext.saveGraphicsState()
+  NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+  paper.setFill()
+  NSRect(x: 0, y: 0, width: w, height: h).fill()
+  s.draw(with: NSRect(x: margin, y: margin, width: size.width + 2, height: size.height + 2), options: [.usesLineFragmentOrigin])
+  NSGraphicsContext.restoreGraphicsState()
+  try rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
+}
+
 let dir = "src-tauri/tests/fixtures/"
 let prose = "The quick brown fox jumps over the lazy dog.\nInvoice 2026-12-12, total 1 249,50 kr."
 let norwegian = "Blåbærsyltetøy på brødskiva.\nVi sees på fredag klokka åtte."
@@ -28,3 +45,10 @@ try png(norwegian, px: 26, dark: false, mono: false, cols: 40, rows: 5, to: dir 
 try png(code, px: 26, dark: false, mono: true, cols: 40, rows: 6, to: dir + "code.png")
 try png("", px: 26, dark: false, mono: false, cols: 20, rows: 5, to: dir + "blank.png")
 try png("Xtractor reads text.", px: 26, dark: false, mono: false, cols: 20, rows: 3, to: "src-tauri/src/extraction/warmup.png")
+
+// Regions marked close round the text, small type, and pieces the engine gives out of order.
+try close("- eggs\n- milk\n- 2 kg flour", px: 13, margin: 0, to: dir + "close-list.png")
+try close("Fjellstua-5G", px: 13, margin: 0, to: dir + "close-word.png")
+try close("v2.13.0 (build 4471)", px: 9, margin: 2, ink: NSColor(white: 0.45, alpha: 1), to: dir + "small-grey.png")
+try close("Last updated 3 minutes ago", px: 8, margin: 6, to: dir + "small-8px.png")
+try close("{\n  \"hotkey\": \"control+alt+KeyW\",\n  \"set_up\": true\n}", px: 12, margin: 12, mono: true, ink: NSColor(white: 0.9, alpha: 1), paper: NSColor(white: 0.12, alpha: 1), to: dir + "json-dark.png")
