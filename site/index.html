@@ -90,13 +90,13 @@
       .window { margin: 28px 0 0; }
       .window img { display: block; width: 540px; max-width: 100%; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px var(--line), 0 18px 44px rgb(20 16 60 / 0.22); }
 
-      /* The demo: a picture of a note. Its words can't be selected, only marked. */
+      /* The demo: a picture of an error message. Its words can't be selected, only marked. */
       .stage {
         position: relative;
         padding: 30px 26px 34px;
         border-radius: 18px;
-        background: linear-gradient(160deg, #fbf6e9, #f1e7cf);
-        color: #2b2620;
+        background: linear-gradient(160deg, #eef0f8, #dde1f0);
+        color: #1c1b26;
         font: 500 clamp(1rem, 3.6vw, 1.3125rem)/1.75 var(--round);
         cursor: crosshair;
         user-select: none;
@@ -160,10 +160,12 @@
       dt { font: 700 1rem/1.7 var(--round); }
       dd { margin: 0; color: var(--sub); }
 
-      ul.plain, ol.steps { margin: 16px 0 0; padding-left: 1.2em; color: var(--sub); max-width: 38em; }
-      ul.plain li, ol.steps li { margin-top: 8px; }
+      ul.plain { margin: 16px 0 0; padding-left: 1.2em; color: var(--sub); max-width: 38em; }
+      ul.plain li { margin-top: 8px; }
       ul.plain li::marker { color: var(--accent); }
-      pre.cmd { margin: 14px 0 0; padding: 14px 16px; border-radius: 10px; background: var(--well); font: 0.875rem/1.6 var(--mono); overflow-x: auto; }
+      .cmd { margin: 14px 0 0; padding: 12px 12px 12px 16px; display: flex; align-items: center; gap: 14px; border-radius: 10px; background: var(--well); }
+      .cmd code { flex: 1; min-width: 0; font: 0.875rem/1.6 var(--mono); overflow-wrap: anywhere; }
+      .cmd button { flex: none; min-width: 5.5em; padding: 6px 14px; border: none; border-radius: 8px; background: var(--brand-across); color: #fff; font: 600 0.875rem var(--ui); cursor: pointer; }
 
       footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 0.9375rem; color: var(--sub); }
       footer span { margin-right: auto; }
@@ -217,18 +219,18 @@
         </header>
 
         <section class="try" aria-labelledby="try-name">
-          <div class="stage" id="stage" role="img" aria-label="A picture of a handwritten note with the cabin's Wi-Fi details. Drag across it to mark the text to read.">
-            <div class="line">Wi-Fi at the cabin</div>
-            <div class="line">Network: Fjellstua-5G</div>
-            <div class="line">Password: blaabaer-og-vafler-42</div>
-            <div class="line">The router is behind the bookshelf.</div>
-            <div class="line">If it drops, call Ingrid: 555 0142</div>
+          <div class="stage" id="stage" role="img" aria-label="A picture of an error message with a code in it. Drag across it to mark the text to read.">
+            <div class="line">The backup could not be completed</div>
+            <div class="line">Error code: BK-4071-9E2C</div>
+            <div class="line">Disk: Archive-2026</div>
+            <div class="line">Support will ask for this code.</div>
+            <div class="line">It is not shown again.</div>
             <div class="mark" id="mark" hidden></div>
             <div class="capsule" id="capsule" hidden><span class="sign" aria-hidden="true"></span><span id="says"></span><span class="preview" id="preview"></span></div>
           </div>
           <div class="clip">
             <h3 id="try-name">On your clipboard</h3>
-            <pre id="clip" aria-live="polite">Try it here: drag across the note above.</pre>
+            <pre id="clip" aria-live="polite">Try it here: drag across the message above.</pre>
             <button id="play" type="button">Show me</button>
           </div>
         </section>
@@ -273,16 +275,14 @@
 
         <section id="install">
           <h2>Install</h2>
-          <p>Xtractor is new, and there is no ready-made download yet. Until there is, build it from the source. You need Xcode's command line tools, Rust and pnpm.</p>
-          <pre class="cmd">git clone https://github.com/devlexnet/xtractor
-cd xtractor
-pnpm install
-pnpm app:install</pre>
-          <ol class="steps">
-            <li>The last command builds Xtractor, puts it in Applications and opens it.</li>
-            <li>Setup asks for the Screen Recording permission, which macOS requires of any app that reads the screen, and lets you try a first Capture.</li>
-            <li>Then look for the small viewfinder in your menu bar.</li>
-          </ol>
+          <p>Open Terminal, paste this line and press Return:</p>
+          <div class="cmd">
+            <code id="command">curl -fsSL https://devlexnet.github.io/xtractor/install.sh | bash</code>
+            <button id="copy" type="button">Copy</button>
+          </div>
+          <p>It downloads Xtractor, checks its signature, puts it in Applications and opens it. Run it again to update.</p>
+          <p>Setup then asks for the Screen Recording permission, which macOS requires of any app that reads the screen, and lets you try a first Capture. After that, Xtractor is the small viewfinder in your menu bar.</p>
+          <p class="small">Want to build it yourself? <a href="https://github.com/devlexnet/xtractor#build-from-source">The steps are on GitHub</a>.</p>
           <p class="small">On macOS 26, the Indicator is made of Apple's Liquid Glass. On macOS 14 and 15 it draws its own surface.</p>
         </section>
       </main>
@@ -296,7 +296,7 @@ pnpm app:install</pre>
     </div>
 
     <script>
-      // The demo. It reads nothing: it knows the note's words and gives back the ones you marked.
+      // The demo. It reads nothing: it knows the message's words and gives back the ones you marked.
       const stage = document.getElementById("stage");
       const mark = document.getElementById("mark");
       const capsule = document.getElementById("capsule");
@@ -306,9 +306,9 @@ pnpm app:install</pre>
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       for (const line of stage.querySelectorAll(".line")) {
-        line.innerHTML = line.textContent.split(" ").map((word) => "<span>" + word + "</span>").join(" ");
+        line.innerHTML = [...line.textContent].map((letter) => "<span>" + letter + "</span>").join("");
       }
-      const words = [...stage.querySelectorAll(".line span")];
+      const letters = [...stage.querySelectorAll(".line span")];
 
       let from = null;
       let playing = 0;
@@ -328,18 +328,18 @@ pnpm app:install</pre>
         mark.style.height = r.h + "px";
       }
 
-      /** The words whose middles lie inside the Region, line by line. */
+      /** The letters whose middles lie inside the Region, line by line. */
       function read(r) {
         const box = stage.getBoundingClientRect();
         const lines = new Map();
-        for (const word of words) {
-          const w = word.getBoundingClientRect();
+        for (const letter of letters) {
+          const w = letter.getBoundingClientRect();
           const x = w.left - box.left + w.width / 2;
           const y = w.top - box.top + w.height / 2;
           if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) continue;
-          lines.set(word.parentElement, [...(lines.get(word.parentElement) || []), word.textContent]);
+          lines.set(letter.parentElement, (lines.get(letter.parentElement) || "") + letter.textContent);
         }
-        return [...lines.values()].map((line) => line.join(" ")).join("\n");
+        return [...lines.values()].map((line) => line.trim()).filter(Boolean).join("\n");
       }
 
       function show(state, label, text, at) {
@@ -392,7 +392,7 @@ pnpm app:install</pre>
       });
       stage.addEventListener("pointercancel", () => { from = null; mark.hidden = true; });
 
-      /** Marks the network name and the password, as a visitor might. */
+      /** Marks the error code and the disk, as a visitor might. */
       function play() {
         const run = ++playing;
         const box = stage.getBoundingClientRect();
@@ -417,6 +417,20 @@ pnpm app:install</pre>
       document.getElementById("play").addEventListener("click", play);
       // Once, on arrival, so the page shows what Xtractor does before a word is read.
       if (!still) setTimeout(() => playing === 0 && play(), 700);
+
+      const copy = document.getElementById("copy");
+      copy.addEventListener("click", async () => {
+        const command = document.getElementById("command");
+        try {
+          await navigator.clipboard.writeText(command.textContent);
+          copy.textContent = "Copied";
+        } catch {
+          // No clipboard here: mark the line, so one key press copies it.
+          getSelection().selectAllChildren(command);
+          copy.textContent = "Press ⌘C";
+        }
+        setTimeout(() => (copy.textContent = "Copy"), 2000);
+      });
     </script>
   </body>
 </html>

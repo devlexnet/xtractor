@@ -67,7 +67,8 @@ Opens on first launch. Its steps:
 
 ## Distribution
 
-- Named Xtractor, identifier `net.devlex.xtractor`, MIT-licensed, on GitHub under `devlexnet`, shipped as a signed DMG through Releases.
+- Named Xtractor, identifier `net.devlex.xtractor`, MIT-licensed, on GitHub under `devlexnet`.
+- **Install and update are one command**: `curl -fsSL https://devlexnet.github.io/xtractor/install.sh | bash`. The script takes `Xtractor.zip` from the newest release, refuses it unless it carries our Developer ID, and replaces the copy in Applications. The user needs no developer tools.
 - Requires macOS 14 or later on Apple Silicon.
 - The only network request is an opt-in daily update check.
 
@@ -84,5 +85,5 @@ The first slice was a bare bundled app that proved the whole path (Hotkey, syste
 - [ ] **Indentation**: Vision returns each line without its leading spaces, so code loses its indentation, which "as seen on screen" would keep. Rebuilding it from where each line sits is undecided.
 - [ ] **Language correction** is off on the evidence of generated images (ADR 0002). Revisit with the Reliability set.
 - [ ] **A language the Mac doesn't read**: on macOS 14 and 15 nothing tells a Norwegian user why å and ø come out wrong. Whether Setup or Settings should say which languages this Mac reads is undecided.
-- [ ] **Release**: the signed and notarized DMG, the Releases page and the opt-in update check are not built. Until they are, Xtractor is built from source and makes no network request at all.
+- [ ] **Release**: the install script and `scripts/package.sh` are ready, but nothing is published. The command needs a public repository, GitHub Pages and a first release with `Xtractor.zip`. A notarized DMG, for people who download in a browser, and the opt-in update check are not built; until the latter is, the app makes no network request at all.
 - [ ] **Windows and Linux**: capture, the Extraction engine (Linux needs a bundled one) and the default Hotkey scheme (Ctrl+Alt acts as AltGr on European layouts) are decided in their own phases.

@@ -2,7 +2,17 @@
 
 Copy text from anything on your screen. Press <kbd>⌃⌥W</kbd>, drag across the text, and paste. The text is read on your Mac and never leaves it.
 
-Xtractor is early: it runs on macOS 14 or later on Apple Silicon, and there is no release to download yet. Which languages it reads depends on your macOS: Norwegian, Danish, Swedish, Dutch and six more need macOS 26.
+Xtractor is early. It runs on macOS 14 or later on Apple Silicon. Which languages it reads depends on your macOS: Norwegian, Danish, Swedish, Dutch and six more need macOS 26.
+
+## Install
+
+```sh
+curl -fsSL https://devlexnet.github.io/xtractor/install.sh | bash
+```
+
+This downloads the newest release, checks that it is signed by its maker, puts it in Applications and opens it. Run it again to update. The script is [site/install.sh](site/install.sh).
+
+The command works from the first release on; until then, [build from source](#build-from-source).
 
 ## What it does
 
@@ -25,6 +35,8 @@ You need Rust, Node with pnpm, and Xcode's command line tools.
 pnpm install
 pnpm app:install    # builds Xtractor.app, installs it into /Applications and opens it
 ```
+
+`scripts/package.sh` makes the signed `Xtractor.zip` that a release carries, and prints the command that publishes it.
 
 `cd src-tauri && cargo test` runs the tests, which read the Screenshots in `src-tauri/tests/fixtures`.
 
