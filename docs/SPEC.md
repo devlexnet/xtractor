@@ -51,10 +51,11 @@ Opens on first launch. Its steps:
 
 ## Look
 
-- **Glass**: Settings, Setup and the Indicator are sheets of the system's own material with the controls drawn on them. On macOS 26 that material is Apple's Liquid Glass; on macOS 14 and 15, which have none, it is the system's blur.
+- **Brand column**: Settings and Setup are solid windows split in two. On the left, a column in the icon's wash (violet through blue to sea green) holds the icon and the name, and the Hotkey as key caps in Settings or the numbered steps in Setup; the traffic lights sit over it. On the right, the controls on a plain surface, one setting per row with a hairline between rows. Solid, so they look the same over any desktop picture.
+- **Glass**: the Indicator's capsule is Apple's Liquid Glass on macOS 26; on macOS 14 and 15, which have none, the capsule draws its own surface.
 - The Indicator is a capsule: a round sign (turning while it reads, a tick when done, an amber mark when there is nothing to paste), a word or two, and the first words of the text.
-- Colours follow the Mac's light or dark appearance. One accent, the violet of the icon. Type is the system's own, rounded for headings and for the Hotkey.
-- **Icon**: a viewfinder marking a Region with a text cursor inside it, on a wash from violet through blue to sea green. The Tray icon is the same viewfinder and cursor in one colour.
+- Colours follow the Mac's light or dark appearance. One accent, the violet of the icon; the main buttons and switches carry the wash. Type is the system's own, rounded for headings and for the Hotkey.
+- **Icon**: a viewfinder marking a Region with the letter X inside it, on a wash from violet through blue to sea green. The Tray icon is the same viewfinder and X in one colour.
 
 ## Reliability
 

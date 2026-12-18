@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { hotkeyButton, pretty } from "./keys";
 
 type Destination = "copy" | "open" | "both";
-type View = {
+export type View = {
   hotkey: string;
   hotkey_taken: boolean;
   destination: Destination;
@@ -23,13 +23,13 @@ const DOES: Record<Destination, string> = {
 };
 
 const MARKUP = `
-  <div class="card">
-    <div class="line"><span class="name" id="c-hotkey-name">Hotkey</span><button class="keys" id="c-hotkey" aria-describedby="c-hotkey-hint"></button></div>
-    <p class="hint" id="c-hotkey-hint">Starts a Capture from any app. Click the keys to change them.</p>
-    <p class="note" id="c-hotkey-note" role="status"></p>
+  <div class="row">
+    <span class="name" id="c-hotkey-name">Hotkey<small id="c-hotkey-hint">Click the keys to change them</small></span>
+    <button class="keys" id="c-hotkey" aria-labelledby="c-hotkey-name"></button>
   </div>
-  <div class="card">
-    <div class="name" id="c-destination-name">After a Capture</div>
+  <p class="note" id="c-hotkey-note" role="status"></p>
+  <div class="row stack">
+    <span class="name" id="c-destination-name">After a Capture</span>
     <div class="segments" role="radiogroup" aria-labelledby="c-destination-name">
       <button role="radio" data-destination="copy">Copy</button>
       <button role="radio" data-destination="open">Open</button>
@@ -37,23 +37,32 @@ const MARKUP = `
     </div>
     <p class="hint" id="c-destination-does"></p>
   </div>
-  <div class="card" id="c-open">
-    <div class="line"><span class="name">Open with</span><span class="value" id="c-reader"></span><button class="pill" id="c-choose-reader">Choose…</button></div>
-    <div class="line"><span class="name">Save files in</span><span class="value" id="c-folder"></span><button class="pill" id="c-choose-folder">Choose…</button></div>
-    <p class="hint"><span id="c-folder-does"></span>
+  <div class="group" id="c-open">
+    <div class="row">
+      <span class="name" id="c-reader-name">Open text with</span>
+      <button class="pop" id="c-choose-reader" aria-labelledby="c-reader-name"><span id="c-reader"></span></button>
+    </div>
+    <div class="row">
+      <span class="name" id="c-folder-name">Save files in<small id="c-folder-does"></small></span>
+      <button class="pop" id="c-choose-folder" aria-labelledby="c-folder-name"><span id="c-folder"></span></button>
+    </div>
+    <p class="hint resets">
       <button class="link" id="c-reset-reader">Use the default app</button>
-      <button class="link" id="c-reset-folder">Use a temporary folder</button></p>
+      <button class="link" id="c-reset-folder">Use a temporary folder</button>
+    </p>
   </div>
-  <div class="card">
-    <label class="line"><span class="name">Start at login</span><input type="checkbox" class="switch" role="switch" id="c-login" /></label>
-    <p class="note" id="c-login-note" role="status"></p>
-  </div>`;
+  <label class="row last">
+    <span class="name">Start at login</span>
+    <input type="checkbox" class="switch" role="switch" id="c-login" />
+  </label>
+  <p class="note" id="c-login-note" role="status"></p>`;
 
 /**
  * Fills `root` with the controls. With `deferLogin`, the start-at-login switch begins on and
  * changes nothing until the caller reads it with `startAtLogin()`: Setup applies it when it ends.
+ * `shown` hears each view of the settings the controls show, for the page around them.
  */
-export async function mountControls(root: HTMLElement, deferLogin = false) {
+export async function mountControls(root: HTMLElement, deferLogin = false, shown?: (view: View) => void) {
   root.innerHTML = MARKUP;
   const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#c-${id}`)!;
   const hotkey = $<HTMLButtonElement>("hotkey");
@@ -68,15 +77,15 @@ export async function mountControls(root: HTMLElement, deferLogin = false) {
     $("destination-does").textContent = DOES[view.destination];
     const opens = view.destination !== "copy";
     $("open").classList.toggle("off", !opens);
+    $("open").querySelector(".resets")!.toggleAttribute("hidden", view.reader_is_default && view.text_folder_is_temporary);
     for (const id of ["choose-reader", "choose-folder"]) $<HTMLButtonElement>(id).disabled = !opens;
     $("reader").textContent = view.reader_name;
     $("folder").textContent = view.text_folder;
-    $("folder-does").textContent = view.text_folder_is_temporary
-      ? "macOS clears the temporary folder by itself. Choose a folder to keep the files."
-      : "Each Capture is kept there as a new file.";
+    $("folder-does").textContent = view.text_folder_is_temporary ? "macOS clears it by itself" : "Each Capture is kept there";
     $("reset-reader").hidden = view.reader_is_default || !opens;
     $("reset-folder").hidden = view.text_folder_is_temporary || !opens;
     if (!deferLogin) login.checked = view.start_at_login;
+    shown?.(view);
   }
 
   const reload = async () => render(await invoke<View>("get_settings"));

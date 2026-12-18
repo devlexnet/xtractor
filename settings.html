@@ -6,8 +6,20 @@
     <link rel="stylesheet" href="/src/settings.css" />
   </head>
   <body>
-    <header class="bar" data-tauri-drag-region>Xtractor Settings</header>
-    <main id="controls"></main>
+    <div class="drag" data-tauri-drag-region></div>
+    <div class="window">
+      <aside class="brand" data-tauri-drag-region>
+        <img src="/src/assets/icon.png" alt="" />
+        <h2>Xtractor</h2>
+        <div class="caps" id="brand-hotkey" aria-label="The Hotkey"></div>
+        <p>Press anywhere to copy text from the screen.</p>
+        <span class="version" id="version"></span>
+      </aside>
+      <main>
+        <h1>Settings</h1>
+        <div id="controls"></div>
+      </main>
+    </div>
     <script type="module" src="/src/settings.ts"></script>
   </body>
 </html>

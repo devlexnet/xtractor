@@ -2,7 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { mountControls } from "./controls";
-import { hotkeyButton, markGlass, pretty } from "./keys";
+import { hotkeyButton, pretty } from "./keys";
 
 type State = { permission: boolean; hotkey: string; start_at_login: boolean };
 type Ended = "copied" | "opened" | "copied_and_opened" | "copied_instead" | "no_text" | "failed";
@@ -25,7 +25,6 @@ const finishNote = $("finish-note");
 let step = 0;
 let watching: number | undefined;
 
-markGlass();
 // Start at login is on unless the user turns it off here; it is applied when Setup ends.
 const controls = await mountControls($("controls"), true);
 

@@ -1,4 +1,4 @@
-// Draws Xtractor's icons: a viewfinder marking a Region, with a text cursor inside it.
+// Draws Xtractor's icons: a viewfinder marking a Region, with the letter X inside it.
 // Run from the repo root: swift scripts/make-icons.swift && pnpm tauri icon src-tauri/icons/app-icon.png
 import AppKit
 
@@ -41,6 +41,18 @@ func cursor(_ c: NSPoint, height: CGFloat, serif: CGFloat) -> NSBezierPath {
     }
   }
   return p
+}
+
+/// The letter X in the rounded system face, centred on `c`, its capitals `height` tall.
+func letterX(_ c: NSPoint, height: CGFloat, color: NSColor) {
+  let base = NSFont.systemFont(ofSize: height, weight: .heavy)
+  let font = base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 0) } ?? base
+  // Scale so the capital, not the whole line, is `height` tall.
+  let sized = NSFont(descriptor: font.fontDescriptor, size: height * height / font.capHeight)!
+  let text = NSAttributedString(string: "X", attributes: [.font: sized, .foregroundColor: color])
+  let box = text.boundingRect(with: .zero, options: [.usesLineFragmentOrigin])
+  let at = NSPoint(x: c.x - box.width / 2, y: c.y - sized.capHeight / 2 + sized.descender)
+  text.draw(at: at)
 }
 
 func stroke(_ path: NSBezierPath, _ width: CGFloat) {
@@ -88,7 +100,7 @@ try png(1024, to: "src-tauri/icons/app-icon.png") {
   glow.set()
   NSColor.white.setStroke()
   stroke(viewfinder(NSRect(x: 292, y: 292, width: 440, height: 440), arm: 118, radius: 62), 50)
-  stroke(cursor(NSPoint(x: 512, y: 512), height: 270, serif: 70), 42)
+  letterX(NSPoint(x: 512, y: 512), height: 236, color: .white)
 }
 
 // The Tray icons are template images: black on clear, tinted by macOS. 44 pixels is 22 points.
@@ -99,8 +111,8 @@ func tray(_ name: String, _ inside: @escaping () -> Void) throws {
     inside()
   }
 }
-// Idle: the text cursor in the viewfinder.
-try tray("tray.png") { stroke(cursor(NSPoint(x: 22, y: 22), height: 18, serif: 4.500), 2.800) }
+// Idle: the letter X in the viewfinder.
+try tray("tray.png") { letterX(NSPoint(x: 22, y: 22), height: 15, color: .black) }
 // Working: an Extraction is running.
 try tray("tray-working.png") { for x in [14, 22, 30] as [CGFloat] { NSBezierPath(ovalIn: NSRect(x: x - 2.300, y: 19.700, width: 4.600, height: 4.600)).fill() } }
 // Warning: the Hotkey could not be registered.

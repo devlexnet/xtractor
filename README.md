@@ -9,7 +9,7 @@ Xtractor is early: it runs on macOS 14 or later on Apple Silicon, and there is n
 - **Capture**: press the Hotkey in any app, mark a part of the screen with the crosshair, and let go. A small Indicator at the cursor says what happened.
 - **Copy or Open**: the text goes to the clipboard, opens as a file in an app you choose, or both.
 - **Out of the way**: Xtractor lives in the menu bar and has no window of its own. Settings holds the Hotkey, what happens after a Capture, the app and folder for opened text, and whether it starts at login.
-- **Made of glass**: on macOS 26 its windows and Indicator are Apple's Liquid Glass; on macOS 14 and 15 they use the system's blur.
+- **Quiet to look at**: Settings and Setup keep the icon's colours in one column beside plain controls, in light and dark. On macOS 26 the Indicator is Apple's Liquid Glass.
 
 ## Private by design
 

@@ -14,6 +14,7 @@ mod settings;
 mod setup;
 mod temp;
 mod tray;
+mod window;
 
 use tauri::{AppHandle, Manager, RunEvent};
 
