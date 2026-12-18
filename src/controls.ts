@@ -10,6 +10,7 @@ export type View = {
   destination: Destination;
   reader_name: string;
   reader_is_default: boolean;
+  default_reader_name: string;
   text_folder: string;
   text_folder_is_temporary: boolean;
   start_at_login: boolean;
@@ -39,23 +40,32 @@ const MARKUP = `
   </div>
   <div class="group" id="c-open">
     <div class="row">
-      <span class="name" id="c-reader-name">Open text with</span>
-      <button class="pop" id="c-choose-reader" aria-labelledby="c-reader-name"><span id="c-reader"></span></button>
+      <label class="name" for="c-reader">Open text with</label>
+      <span class="pop"><select id="c-reader"></select></span>
     </div>
     <div class="row">
-      <span class="name" id="c-folder-name">Save files in<small id="c-folder-does"></small></span>
-      <button class="pop" id="c-choose-folder" aria-labelledby="c-folder-name"><span id="c-folder"></span></button>
+      <label class="name" for="c-folder">Save files in</label>
+      <span class="pop"><select id="c-folder"></select></span>
     </div>
-    <p class="hint resets">
-      <button class="link" id="c-reset-reader">Use the default app</button>
-      <button class="link" id="c-reset-folder">Use a temporary folder</button>
-    </p>
+    <p class="hint folder-says"><span id="c-folder-does"></span> <button class="link" id="c-show-folder">Show in Finder</button></p>
   </div>
   <label class="row last">
     <span class="name">Start at login</span>
     <input type="checkbox" class="switch" role="switch" id="c-login" />
   </label>
   <p class="note" id="c-login-note" role="status"></p>`;
+
+/** Fills a menu with `[value, label]` items, an empty pair being a separator, and picks `chosen`. */
+function fill(menu: HTMLSelectElement, items: string[][], chosen: string) {
+  menu.replaceChildren(
+    ...items.map(([value, label]) => {
+      if (!value) return document.createElement("hr");
+      const item = new Option(label, value);
+      return item;
+    }),
+  );
+  menu.value = chosen;
+}
 
 /**
  * Fills `root` with the controls. With `deferLogin`, the start-at-login switch begins on and
@@ -69,6 +79,8 @@ export async function mountControls(root: HTMLElement, deferLogin = false, shown
   const hotkeyNote = $("hotkey-note");
   const segments = [...root.querySelectorAll<HTMLButtonElement>("[data-destination]")];
   const login = $<HTMLInputElement>("login");
+  const reader = $<HTMLSelectElement>("reader");
+  const folder = $<HTMLSelectElement>("folder");
 
   function render(view: View) {
     hotkey.textContent = pretty(view.hotkey);
@@ -77,13 +89,22 @@ export async function mountControls(root: HTMLElement, deferLogin = false, shown
     $("destination-does").textContent = DOES[view.destination];
     const opens = view.destination !== "copy";
     $("open").classList.toggle("off", !opens);
-    $("open").querySelector(".resets")!.toggleAttribute("hidden", view.reader_is_default && view.text_folder_is_temporary);
-    for (const id of ["choose-reader", "choose-folder"]) $<HTMLButtonElement>(id).disabled = !opens;
-    $("reader").textContent = view.reader_name;
-    $("folder").textContent = view.text_folder;
-    $("folder-does").textContent = view.text_folder_is_temporary ? "macOS clears it by itself" : "Each Capture is kept there";
-    $("reset-reader").hidden = view.reader_is_default || !opens;
-    $("reset-folder").hidden = view.text_folder_is_temporary || !opens;
+    reader.disabled = folder.disabled = !opens;
+    fill(reader, [
+      ["default", `Default app (${view.default_reader_name})`],
+      ...(view.reader_is_default ? [] : [["chosen", view.reader_name]]),
+      ["", ""],
+      ["choose", "Choose an app…"],
+    ], view.reader_is_default ? "default" : "chosen");
+    fill(folder, [
+      ["temporary", "Temporary folder"],
+      ...(view.text_folder_is_temporary ? [] : [["chosen", view.text_folder]]),
+      ["", ""],
+      ["choose", "Choose a folder…"],
+    ], view.text_folder_is_temporary ? "temporary" : "chosen");
+    $("folder-does").textContent = view.text_folder_is_temporary
+      ? "macOS deletes files here 3 days after they were last opened. Choose a folder to keep them."
+      : "Each Capture is kept here as a text file until you delete it.";
     if (!deferLogin) login.checked = view.start_at_login;
     shown?.(view);
   }
@@ -96,10 +117,16 @@ export async function mountControls(root: HTMLElement, deferLogin = false, shown
     if (says) hotkeyNote.textContent = says;
   });
   for (const segment of segments) segment.addEventListener("click", run("set_destination", { destination: segment.dataset.destination }));
-  $("choose-reader").addEventListener("click", run("choose_reader_app"));
-  $("reset-reader").addEventListener("click", run("reset_reader_app"));
-  $("choose-folder").addEventListener("click", run("choose_text_folder"));
-  $("reset-folder").addEventListener("click", run("reset_text_folder"));
+  // Each menu: its first item goes back to the default, its last opens a chooser.
+  reader.addEventListener("change", () => {
+    if (reader.value === "default") run("reset_reader_app")();
+    else if (reader.value === "choose") run("choose_reader_app")();
+  });
+  folder.addEventListener("change", () => {
+    if (folder.value === "temporary") run("reset_text_folder")();
+    else if (folder.value === "choose") run("choose_text_folder")();
+  });
+  $("show-folder").addEventListener("click", () => invoke("show_text_folder"));
   if (deferLogin) {
     login.checked = true;
   } else {

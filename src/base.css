@@ -170,8 +170,23 @@ main {
   display: none;
 }
 
-.group.off .row {
+.group.off .row,
+.group.off .hint {
   opacity: 0.45;
+}
+
+/* What happens to the files, and a way to see them. */
+.group .row:last-of-type {
+  border-bottom: none;
+}
+
+.folder-says {
+  padding: 2px 0 10px;
+  border-bottom: 0.5px solid var(--line);
+}
+
+.folder-says .link {
+  margin-left: 4px;
 }
 
 .hint,
@@ -198,36 +213,44 @@ button {
   cursor: default;
 }
 
-/* A value that opens a chooser when clicked, like a pop-up button. */
+/* A menu of choices, like a pop-up button: the current one shows, the others are a click away. */
 .pop {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 190px;
-  padding: 4px 9px 4px 11px;
+  min-width: 0;
   border-radius: 7px;
   background: var(--well);
+}
+
+.pop select {
+  appearance: none;
+  max-width: 230px;
+  margin: 0;
+  padding: 4px 26px 4px 11px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.pop span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.pop select:disabled {
+  opacity: 0.6;
 }
 
 .pop::after {
   content: "";
-  flex: none;
+  position: absolute;
+  right: 11px;
+  top: 50%;
   width: 5px;
   height: 5px;
   border: solid var(--sub);
   border-width: 0 1.5px 1.5px 0;
-  translate: 0 -2px;
+  translate: 0 -70%;
   rotate: 45deg;
-}
-
-.pop:disabled {
-  opacity: 0.6;
+  pointer-events: none;
 }
 
 .pill {
@@ -238,8 +261,7 @@ button {
   white-space: nowrap;
 }
 
-.pill:active,
-.pop:active {
+.pill:active {
   filter: brightness(0.92);
 }
 

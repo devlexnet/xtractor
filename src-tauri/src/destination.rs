@@ -55,16 +55,21 @@ pub fn deliver(text: &str, settings: &Settings) -> Delivered {
     }
 }
 
+/// The folder Open writes into: the one the user chose, or the temporary one. Created if missing.
+pub fn text_folder(settings: &Settings) -> io::Result<PathBuf> {
+    match &settings.text_folder {
+        Some(chosen) => {
+            fs::create_dir_all(chosen)?;
+            Ok(PathBuf::from(chosen))
+        }
+        None => temp::folder(FOLDER),
+    }
+}
+
 /// Writes the text to a new file, in the folder the user chose or the temporary one, and hands it
 /// to the Reader App.
 fn open(text: &str, settings: &Settings) -> io::Result<()> {
-    let folder = match &settings.text_folder {
-        Some(chosen) => {
-            fs::create_dir_all(chosen)?;
-            PathBuf::from(chosen)
-        }
-        None => temp::folder(FOLDER)?,
-    };
+    let folder = text_folder(settings)?;
     let file = write(&folder, text, Local::now())?;
     let mut command = Command::new("/usr/bin/open");
     if let Some(reader) = &settings.reader_app {

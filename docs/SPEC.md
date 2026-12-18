@@ -30,7 +30,7 @@ Product decisions settled in the design grilling (2026-12-12). Vocabulary lives 
 
 - One setting chooses the Destination: Copy (the default), Open, or both. There is one Hotkey; nothing is asked after a Capture.
 - **Open** writes a new timestamped `.txt` file each time and hands it to the Reader App.
-- **Where the files go**: the system's temporary folder, where cleanup is left to the operating system, unless the user chooses a folder of their own. In a chosen folder Xtractor never deletes a file; if the folder is gone at the next Capture it is made again.
+- **Where the files go**: the system's temporary folder, where cleanup is left to the operating system (macOS deletes files there 3 days after they were last opened), unless the user chooses a folder of their own. In a chosen folder Xtractor never deletes a file; if the folder is gone at the next Capture it is made again.
 - **Reader App**: the system's default app for `.txt` files, unless the user picks another in Settings.
 - **Both**: Copy happens first, then Open.
 - **Open fails** (the Reader App is gone or refuses the file): Xtractor does Copy instead and the Indicator says so.
@@ -47,7 +47,7 @@ Opens on first launch. Its steps:
 
 - There is no main window.
 - **Tray menu**: Capture · Settings… · Quit Xtractor.
-- **Settings**: one small window holding Hotkey, Destination, Reader App, the folder for opened files and start at login. Each change applies at once; there is no Save button.
+- **Settings**: one small window holding Hotkey, Destination, Reader App, the folder for opened files and start at login. Each change applies at once; there is no Save button. The Reader App and the folder are menus, as in macOS: the default first, the user's own choice if there is one, then "Choose…". Under the folder, a line says what happens to the files there, with "Show in Finder" to open it.
 
 ## Look
 
