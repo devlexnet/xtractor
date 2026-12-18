@@ -16,6 +16,8 @@ static RUNNING: AtomicBool = AtomicBool::new(false);
 pub fn start(app: &AppHandle) {
     let pressed = Instant::now();
     if RUNNING.swap(true, Ordering::SeqCst) {
+        // Logged so that "the Hotkey did nothing" can be told from "the Hotkey never arrived".
+        log::info!("Capture: not started, one is already running");
         return;
     }
     let app = app.clone();
@@ -33,6 +35,8 @@ fn run(app: &AppHandle, pressed: Instant) {
         }
         return;
     }
+    // By the time the Region is marked the engine is awake (ADR 0003).
+    std::thread::spawn(extraction::wake);
     let marked = match region::mark() {
         Ok(Some(marked)) => marked,
         Ok(None) => {
@@ -48,11 +52,13 @@ fn run(app: &AppHandle, pressed: Instant) {
     tray::working(app, true);
     let to_crosshair = marked.requested.duration_since(pressed).as_millis();
     // The Extracted Text itself is never logged, only its size.
-    let (ended, text) = match extraction::extract(&marked.screenshot) {
+    let extracted = extraction::extract(&marked.screenshot);
+    let reading = marked.released.elapsed().as_millis();
+    let (ended, text) = match extracted {
         Ok(Extraction::Text(text)) => {
             let delivered = destination::deliver(&text, &app.state::<Store>().get());
             log::info!(
-                "Capture: {delivered:?}; Hotkey to crosshair asked for {to_crosshair} ms; release to delivered {} ms; {} lines, {} characters, Screenshot {} kB",
+                "Capture: {delivered:?}; Hotkey to crosshair asked for {to_crosshair} ms; release to read {reading} ms, to delivered {} ms; {} lines, {} characters, Screenshot {} kB",
                 marked.released.elapsed().as_millis(),
                 text.lines().count(),
                 text.chars().count(),

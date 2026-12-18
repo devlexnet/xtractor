@@ -16,6 +16,7 @@ const trialHotkey = $<HTMLButtonElement>("trial-hotkey");
 const trialNote = $("trial-note");
 const sample = $("sample");
 const waiting = $("waiting");
+const asks = $("asks");
 const said = $("said");
 const text = $("text");
 const tried = $<HTMLButtonElement>("tried");
@@ -67,6 +68,8 @@ hotkeyButton(trialHotkey, async (says) => {
 listen<Captured>("captured", ({ payload }) => {
   if (step !== 2) return;
   waiting.hidden = true;
+  // A Capture has come through, so macOS has had its answer.
+  asks.hidden = true;
   said.hidden = false;
   if (payload.text) {
     sample.classList.add("read-ok");

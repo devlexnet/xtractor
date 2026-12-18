@@ -212,6 +212,20 @@ pub fn set_start_at_login(app: AppHandle, on: bool) -> Result<View, String> {
     Ok(view(&app))
 }
 
+/// The login item names Xtractor by where it was when start at login was turned on. An installed
+/// copy points it at itself at every launch, so it stays right after the app is moved into
+/// Applications or replaced there. A build run from anywhere else leaves it alone.
+pub fn refresh_start_at_login(app: &AppHandle) {
+    let installed =
+        std::env::current_exe().is_ok_and(|here| here.components().any(|part| part.as_os_str() == "Applications"));
+    let launcher = app.autolaunch();
+    if installed && launcher.is_enabled().unwrap_or(false) {
+        if let Err(err) = launcher.enable() {
+            log::warn!("could not point start at login at this copy of Xtractor: {err}");
+        }
+    }
+}
+
 pub fn start_at_login(app: &AppHandle, on: bool) -> Result<(), String> {
     let launcher = app.autolaunch();
     let changed = if on { launcher.enable() } else { launcher.disable() };

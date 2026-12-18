@@ -15,7 +15,7 @@ Xtractor is early: it runs on macOS 14 or later on Apple Silicon, and there is n
 
 - Text is read on your Mac by macOS's own text recognition. Nothing is sent anywhere.
 - The picture of the screen is deleted as soon as it has been read. There is no history.
-- macOS asks for the Screen Recording permission before any app may capture the screen; Setup walks you through it.
+- macOS asks for the Screen Recording permission before any app may capture the screen; Setup walks you through it. On macOS 15 and later, it also asks at the first Capture whether Xtractor can go past the system's window picker, and may remind you later. Choose Allow; Xtractor never records sound.
 
 ## Build from source
 
