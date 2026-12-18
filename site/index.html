@@ -11,107 +11,86 @@
     <meta property="og:description" content="Press a Hotkey, drag across any text on screen, and it is on your clipboard. Read on your Mac, never sent anywhere." />
     <meta property="og:image" content="https://devlexnet.github.io/xtractor/images/icon.png" />
     <style>
-      /* The same Glass as the app: sheets of frosted glass over a wash of the icon's colours. */
+      /* The app's own layout: a column in the icon's colours, and a plain surface beside it. */
       :root {
         color-scheme: light dark;
-        --ink: #10122a;
-        --sub: rgb(16 18 42 / 0.68);
-        --ground: #eceefb;
-        --glass: rgb(255 255 255 / 0.56);
-        --edge: rgb(255 255 255 / 0.7);
-        --well: rgb(16 18 42 / 0.07);
-        --accent: #5551f2;
-        --on-accent: #ffffff;
-        --violet: rgb(106 88 245 / 0.5);
-        --blue: rgb(79 142 243 / 0.42);
-        --sea: rgb(82 209 224 / 0.5);
-        --lift: 0 18px 50px rgb(50 50 130 / 0.14);
+        --surface: #f7f7fa;
+        --ink: #1c1b26;
+        --sub: rgb(28 27 38 / 0.7);
+        --line: #e3e2ea;
+        --well: #ebeaf2;
+        --accent: #5b4ef0;
+        /* The icon's wash, a little deeper than in the app so small white text reads on it. */
+        --brand: linear-gradient(165deg, #6248ec, #3a70dc 72%, #4fcfd2);
+        --brand-across: linear-gradient(90deg, #6248ec, #3a70dc);
         --round: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, "Segoe UI", sans-serif;
         --ui: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif;
         --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --ink: #f4f4fb;
-          --sub: rgb(244 244 251 / 0.7);
-          --ground: #0d0e1d;
-          --glass: rgb(255 255 255 / 0.08);
-          --edge: rgb(255 255 255 / 0.14);
-          --well: rgb(255 255 255 / 0.11);
-          --accent: #9d9aff;
-          --on-accent: #14142e;
-          --violet: rgb(106 88 245 / 0.42);
-          --blue: rgb(79 142 243 / 0.3);
-          --sea: rgb(82 209 224 / 0.26);
-          --lift: 0 18px 50px rgb(0 0 0 / 0.4);
+          --surface: #1b1a22;
+          --ink: #efeef6;
+          --sub: rgb(239 238 246 / 0.7);
+          --line: #2f2e3a;
+          --well: #2c2b38;
+          --accent: #a49bff;
         }
       }
       * { box-sizing: border-box; }
-      html { background: var(--ground); }
       body {
         margin: 0;
+        display: grid;
+        grid-template-columns: 280px minmax(0, 1fr);
+        background: var(--surface);
         color: var(--ink);
         font: 17px/1.55 var(--ui);
         -webkit-font-smoothing: antialiased;
-        background:
-          radial-gradient(60rem 40rem at 8% -6%, var(--violet), transparent 62%),
-          radial-gradient(50rem 36rem at 96% 14%, var(--blue), transparent 62%),
-          radial-gradient(56rem 40rem at 60% 78%, var(--sea), transparent 64%);
-        background-attachment: fixed;
-        min-height: 100vh;
       }
-      .page { max-width: 760px; margin: 0 auto; padding: 0 22px 56px; }
       a { color: var(--accent); text-underline-offset: 3px; }
       :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
       h1, h2, h3 { font-family: var(--round); margin: 0; letter-spacing: -0.012em; }
-      h1 { font-size: clamp(2.5rem, 8.5vw, 4.25rem); line-height: 1.02; font-weight: 800; }
-      h2 { font-size: 1.75rem; line-height: 1.15; font-weight: 700; }
+      h1 { font-size: clamp(2.5rem, 6vw, 4rem); line-height: 1.04; font-weight: 800; }
+      h2 { font-size: 1.625rem; line-height: 1.2; font-weight: 700; }
       h3 { font-size: 1.0625rem; font-weight: 700; }
       p { margin: 0; }
-      kbd {
-        font: 600 0.92em var(--round);
-        letter-spacing: 0.06em;
-        padding: 0.12em 0.5em;
-        border-radius: 8px;
-        background: var(--well);
-        white-space: nowrap;
+      kbd { font: 600 0.92em var(--round); letter-spacing: 0.06em; padding: 0.12em 0.5em; border-radius: 7px; background: var(--well); white-space: nowrap; }
+
+      .brand {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        padding: 56px 32px 32px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        background: var(--brand);
+        color: #fff;
       }
-      code { font: 0.86em var(--mono); }
+      .brand img { width: 112px; height: 112px; margin: -10px; filter: drop-shadow(0 8px 16px rgb(20 10 90 / 0.35)); }
+      .brand strong { margin: 22px 0 18px; font: 700 1.75rem/1.2 var(--round); }
+      .caps { display: flex; gap: 6px; }
+      .caps kbd { display: grid; place-items: center; min-width: 38px; height: 38px; background: rgb(255 255 255 / 0.2); font-size: 1.125rem; letter-spacing: 0; }
+      .brand p { margin-top: 14px; font-size: 0.9375rem; }
+      .brand nav { margin-top: 30px; display: grid; gap: 8px; font-size: 0.9375rem; }
+      .brand a { color: #fff; }
+      .brand :focus-visible { outline-color: #fff; }
 
-      nav { display: flex; align-items: center; gap: 10px; padding: 22px 0; }
-      nav img { width: 34px; height: 34px; }
-      nav strong { font: 700 1.125rem var(--round); margin-right: auto; }
-      nav a { font-weight: 500; font-size: 0.9375rem; }
-
-      .hero { padding: 40px 0 28px; }
+      .page { width: 100%; max-width: 800px; padding: 56px 48px 48px; }
       .hero p { margin-top: 20px; max-width: 34em; font-size: 1.1875rem; color: var(--sub); }
       .get { margin-top: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
       .get small { color: var(--sub); font-size: 0.875rem; }
-      .button {
-        display: inline-block;
-        padding: 11px 24px;
-        border-radius: 999px;
-        background: var(--accent);
-        color: var(--on-accent);
-        font: 600 1.0625rem var(--round);
-        text-decoration: none;
-      }
+      .button { display: inline-block; padding: 11px 22px; border-radius: 10px; background: var(--brand-across); color: #fff; font: 600 1.0625rem var(--round); text-decoration: none; }
 
-      .sheet {
-        margin-top: 22px;
-        padding: 28px;
-        border-radius: 28px;
-        background: var(--glass);
-        border: 1px solid var(--edge);
-        box-shadow: var(--lift);
-        -webkit-backdrop-filter: blur(26px) saturate(1.6);
-        backdrop-filter: blur(26px) saturate(1.6);
-      }
-      .sheet > p { margin-top: 12px; color: var(--sub); max-width: 38em; }
-      .sheet > p.small { font-size: 0.9375rem; }
+      section { margin-top: 40px; padding-top: 36px; border-top: 1px solid var(--line); }
+      section.try { padding-top: 0; border-top: none; }
+      section > p { margin-top: 12px; color: var(--sub); max-width: 38em; }
+      section > p.small { font-size: 0.9375rem; }
+
+      .window { margin: 28px 0 0; }
+      .window img { display: block; width: 540px; max-width: 100%; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px var(--line), 0 18px 44px rgb(20 16 60 / 0.22); }
 
       /* The demo: a picture of a note. Its words can't be selected, only marked. */
-      .try { padding: 14px; }
       .stage {
         position: relative;
         padding: 30px 26px 34px;
@@ -156,55 +135,52 @@
       .capsule[data-state="none"] .sign::before { content: "!"; }
       @keyframes turn { to { rotate: 1turn; } }
 
-      .clip { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 18px; padding: 16px 12px 6px; }
+      .clip { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 18px; padding: 16px 0 0; }
       .clip h3 { flex: none; font-size: 0.9375rem; line-height: 1.6; }
       .clip pre { flex: 1 1 14em; margin: 0; min-height: 3.2em; font: 0.875rem/1.6 var(--mono); color: var(--sub); white-space: pre-wrap; overflow-wrap: anywhere; }
       .clip button {
         flex: none;
         padding: 5px 14px;
         border: none;
-        border-radius: 999px;
+        border-radius: 8px;
         background: var(--well);
         color: inherit;
         font: 500 0.875rem var(--ui);
         cursor: pointer;
       }
 
-      ol.moves { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(3, 1fr); counter-reset: move; }
-      ol.moves li { counter-increment: move; padding: 16px; border-radius: 18px; background: var(--well); font-size: 0.9375rem; color: var(--sub); }
-      ol.moves li::before {
-        content: counter(move);
-        display: grid;
-        place-items: center;
-        width: 26px;
-        height: 26px;
-        margin-bottom: 10px;
-        border-radius: 50%;
-        background: var(--accent);
-        color: var(--on-accent);
-        font: 700 0.875rem var(--round);
-      }
+      ol.moves { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 28px; grid-template-columns: repeat(3, 1fr); counter-reset: move; }
+      ol.moves li { counter-increment: move; font-size: 0.9375rem; color: var(--sub); }
       ol.moves h3 { color: var(--ink); margin-bottom: 4px; }
+      ol.moves h3::before { content: counter(move) ". "; color: var(--accent); }
 
-      dl { margin: 18px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; }
-      dt { font: 700 1rem var(--round); }
+      dl { margin: 12px 0 0; }
+      dl div { display: grid; grid-template-columns: 5em 1fr; padding: 12px 0; border-bottom: 1px solid var(--line); }
+      dl div:last-child { border-bottom: none; }
+      dt { font: 700 1rem/1.7 var(--round); }
       dd { margin: 0; color: var(--sub); }
 
       ul.plain, ol.steps { margin: 16px 0 0; padding-left: 1.2em; color: var(--sub); max-width: 38em; }
       ul.plain li, ol.steps li { margin-top: 8px; }
       ul.plain li::marker { color: var(--accent); }
-      pre.cmd { margin: 14px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--well); font: 0.875rem/1.6 var(--mono); overflow-x: auto; }
+      pre.cmd { margin: 14px 0 0; padding: 14px 16px; border-radius: 10px; background: var(--well); font: 0.875rem/1.6 var(--mono); overflow-x: auto; }
 
-      footer { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 0.9375rem; color: var(--sub); }
+      footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 0.9375rem; color: var(--sub); }
       footer span { margin-right: auto; }
 
+      /* On a narrow screen the column lies down and becomes the page's top. */
+      @media (max-width: 860px) {
+        body { display: block; }
+        .brand { position: static; height: auto; padding: 16px 22px; flex-direction: row; align-items: center; gap: 12px; background: var(--brand-across); }
+        .brand img { width: 48px; height: 48px; margin: -4px; }
+        .brand strong { margin: 0 auto 0 0; font-size: 1.25rem; }
+        .brand .caps, .brand p, .brand nav a + a { display: none; }
+        .brand nav { margin: 0; }
+        .page { margin: 0 auto; padding: 36px 22px 40px; }
+      }
       @media (max-width: 620px) {
-        .sheet { padding: 22px 18px; border-radius: 24px; }
-        .try { padding: 10px; }
         .stage { padding: 22px 16px 26px; }
-        ol.moves { grid-template-columns: 1fr; }
-        dl { grid-template-columns: 1fr; gap: 2px; }
-        dd { margin-bottom: 10px; }
+        ol.moves { grid-template-columns: 1fr; gap: 18px; }
       }
       @media (prefers-reduced-motion: reduce) {
         .capsule[data-state="working"] .sign { animation: none; }
@@ -212,12 +188,20 @@
     </style>
   </head>
   <body>
-    <div class="page">
-      <nav>
-        <img src="images/icon.png" alt="" />
-        <strong>Xtractor</strong>
+    <aside class="brand">
+      <img src="images/icon.png" alt="" />
+      <strong>Xtractor</strong>
+      <div class="caps" role="img" aria-label="Control Option W"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>W</kbd></div>
+      <p>Press anywhere to copy text from the screen.</p>
+      <nav aria-label="Page">
         <a href="https://github.com/devlexnet/xtractor">GitHub</a>
+        <a href="#settings">Settings</a>
+        <a href="#private">Privacy</a>
+        <a href="#install">Install</a>
       </nav>
+    </aside>
+
+    <div class="page">
 
       <main>
         <header class="hero">
@@ -232,7 +216,7 @@
           </div>
         </header>
 
-        <section class="sheet try" aria-labelledby="try-name">
+        <section class="try" aria-labelledby="try-name">
           <div class="stage" id="stage" role="img" aria-label="A picture of a handwritten note with the cabin's Wi-Fi details. Drag across it to mark the text to read.">
             <div class="line">Wi-Fi at the cabin</div>
             <div class="line">Network: Fjellstua-5G</div>
@@ -249,7 +233,7 @@
           </div>
         </section>
 
-        <section class="sheet">
+        <section>
           <h2>Three moves</h2>
           <ol class="moves">
             <li><h3>Press the Hotkey</h3>The pointer turns into the crosshair you know from macOS screenshots. Esc backs out.</li>
@@ -259,20 +243,24 @@
           <p class="small">About a fifth of a second passes between letting go and "Copied": 220 ms in our test on an Apple Silicon Mac.</p>
         </section>
 
-        <section class="sheet">
+        <section id="settings">
           <h2>You choose where the text goes</h2>
           <dl>
-            <dt>Copy</dt>
-            <dd>To the clipboard, ready to paste. This is how Xtractor starts out.</dd>
-            <dt>Open</dt>
-            <dd>As a new text file in TextEdit, or in any app you pick. Files go to a temporary folder, or to a folder of yours if you want to keep them.</dd>
-            <dt>Both</dt>
-            <dd>Copied first, then opened.</dd>
+            <div><dt>Copy</dt><dd>To the clipboard, ready to paste. This is how Xtractor starts out.</dd></div>
+            <div><dt>Open</dt><dd>As a new text file in TextEdit, or in any app you pick.</dd></div>
+            <div><dt>Both</dt><dd>Copied first, then opened.</dd></div>
           </dl>
-          <p class="small">The Hotkey is yours to change too, in Setup or later in Settings.</p>
+          <p>Opened files go to a temporary folder, where macOS deletes them 3 days after they were last opened. Choose a folder of your own to keep them. Show in Finder takes you to either one.</p>
+          <figure class="window">
+            <picture>
+              <source srcset="images/settings-dark.png" media="(prefers-color-scheme: dark)" />
+              <img src="images/settings-light.png" width="1080" height="940" loading="lazy" alt="Xtractor's Settings window: the Hotkey, what happens after a Capture, which app opens the text, where files are saved, and start at login." />
+            </picture>
+          </figure>
+          <p class="small">Change the Hotkey and the rest in Settings, from the menu bar icon.</p>
         </section>
 
-        <section class="sheet">
+        <section id="private">
           <h2>What you capture stays on your Mac</h2>
           <ul class="plain">
             <li>The text is read by macOS's own text recognition, on your Mac. Xtractor makes no network requests.</li>
@@ -283,7 +271,7 @@
           </ul>
         </section>
 
-        <section class="sheet" id="install">
+        <section id="install">
           <h2>Install</h2>
           <p>Xtractor is new, and there is no ready-made download yet. Until there is, build it from the source. You need Xcode's command line tools, Rust and pnpm.</p>
           <pre class="cmd">git clone https://github.com/devlexnet/xtractor
