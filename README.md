@@ -2,14 +2,24 @@
 
 Copy text from anything on your screen. Press <kbd>⌃⌥W</kbd>, drag across the text, and paste. The text is read on your Mac and never leaves it.
 
-Xtractor is early: it runs on macOS 14 or later on Apple Silicon, and there is no release to download yet. Which languages it reads depends on your macOS: Norwegian, Danish, Swedish, Dutch and six more need macOS 26.
+Xtractor is early. It runs on macOS 14 or later on Apple Silicon. Which languages it reads depends on your macOS: Norwegian, Danish, Swedish, Dutch and six more need macOS 26.
+
+## Install
+
+```sh
+curl -fsSL https://devlexnet.github.io/xtractor/install.sh | bash
+```
+
+This downloads the newest release, checks that it is signed by its maker, puts it in Applications and opens it. Run it again to update. The script is [site/install.sh](site/install.sh).
+
+The command works from the first release on; until then, [build from source](#build-from-source).
 
 ## What it does
 
 - **Capture**: press the Hotkey in any app, mark a part of the screen with the crosshair, and let go. A small Indicator at the cursor says what happened.
 - **Copy or Open**: the text goes to the clipboard, opens as a file in an app you choose, or both.
 - **Out of the way**: Xtractor lives in the menu bar and has no window of its own. Settings holds the Hotkey, what happens after a Capture, the app and folder for opened text, and whether it starts at login.
-- **Made of glass**: on macOS 26 its windows and Indicator are Apple's Liquid Glass; on macOS 14 and 15 they use the system's blur.
+- **Quiet to look at**: Settings and Setup keep the icon's colours in one column beside plain controls, in light and dark. On macOS 26 the Indicator is Apple's Liquid Glass.
 
 ## Private by design
 
@@ -22,11 +32,19 @@ Xtractor is early: it runs on macOS 14 or later on Apple Silicon, and there is n
 You need Rust, Node with pnpm, and Xcode's command line tools.
 
 ```sh
-pnpm install
-pnpm app:install    # builds Xtractor.app, installs it into /Applications and opens it
+make install    # builds Xtractor.app, installs it into /Applications and opens it
+make dev        # runs it from source
+make check      # runs everything GitHub checks: build, formatting, lints and tests
 ```
 
-`cd src-tauri && cargo test` runs the tests, which read the Screenshots in `src-tauri/tests/fixtures`.
+`make` lists every command. `make check` also needs `brew install actionlint shellcheck`. The tests read the Screenshots in `src-tauri/tests/fixtures`.
+
+### Release
+
+1. `make version V=0.2.0` sets the version. Merge that to `main`.
+2. On `main`, `make release` runs the checks, builds the signed `Xtractor.zip`, asks, and publishes it on GitHub.
+
+It needs a Developer ID certificate in the keychain and `gh` signed in. `make package` builds the zip without publishing.
 
 ## How it is built
 

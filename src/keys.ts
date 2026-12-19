@@ -12,6 +12,19 @@ export function pretty(accelerator: string): string {
   return mods.map((m) => MOD_SYMBOLS[m] ?? m).join("") + key.replace(/^(Key|Digit|Arrow)/, "");
 }
 
+/** The Hotkey as key caps: one element per modifier, then the key. */
+export function caps(root: HTMLElement, accelerator: string) {
+  const shown = pretty(accelerator);
+  const mods = [...shown].filter((c) => "⌃⌥⇧⌘".includes(c));
+  root.replaceChildren(
+    ...[...mods, shown.slice(mods.length)].map((text) => {
+      const cap = document.createElement("kbd");
+      cap.textContent = text;
+      return cap;
+    }),
+  );
+}
+
 /** The accelerator for a key press, or null while only modifiers are down. */
 function accelerator(e: KeyboardEvent): string | null {
   if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return null;

@@ -1,45 +1,29 @@
 @import "./base.css";
 
-body {
-  display: flex;
-  flex-direction: column;
-  padding: 0 30px 24px;
-}
-
-.bar {
-  margin: 0 -30px;
-  flex: none;
+.brand {
+  width: 210px;
 }
 
 /* The three steps are a real sequence, so they are numbered. */
 .steps {
-  display: flex;
-  gap: 8px;
-  margin: 2px 0 24px;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-  font: 500 12px var(--round);
-  color: var(--sub);
-}
-
-.steps li {
-  flex: 1;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: var(--well);
-  text-align: center;
-  counter-increment: step;
-}
-
-.steps li::before {
-  content: counter(step) ". ";
+  margin: 0;
+  padding: 0 0 0 18px;
+  line-height: 2.2;
+  opacity: 0.75;
 }
 
 .steps li[aria-current="step"] {
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.steps:has([aria-current]) li:not([aria-current]) {
+  opacity: 0.8;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  padding: 50px 28px 22px;
 }
 
 section {
@@ -54,21 +38,29 @@ section[hidden] {
 }
 
 h1 {
-  margin: 0 0 10px;
-  font: 700 26px/1.15 var(--round);
+  margin: 0 0 12px;
+  font: 700 23px/1.2 var(--round);
   letter-spacing: -0.01em;
 }
 
 section > p {
   margin: 0 0 10px;
-  max-width: 50ch;
   font-size: 14px;
   line-height: 1.5;
 }
 
+/* A note set apart from the running text. */
 section > p.card {
   margin-top: 6px;
-  max-width: none;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 13px;
+  color: var(--sub);
+}
+
+section > p.card strong {
+  color: var(--ink);
 }
 
 section > p.note:empty {
@@ -84,7 +76,7 @@ section > p .keys {
   align-self: flex-start;
   margin: 12px 0 18px;
   padding: 14px 20px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--card);
   font: 500 18px/1.5 var(--round);
   outline: 2px solid transparent;
@@ -119,7 +111,7 @@ pre {
 }
 
 #controls {
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 footer {

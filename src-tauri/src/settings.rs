@@ -8,7 +8,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::DialogExt;
 
-use crate::{destination, glass, hotkey};
+use crate::{destination, hotkey, window};
 
 const LABEL: &str = "settings";
 
@@ -102,6 +102,8 @@ pub struct View {
     destination: Destination,
     reader_name: String,
     reader_is_default: bool,
+    /// The app macOS opens text files with, offered as the default.
+    default_reader_name: String,
     /// The folder Open writes into, as the user would write it.
     text_folder: String,
     text_folder_is_temporary: bool,
@@ -116,6 +118,7 @@ fn view(app: &AppHandle) -> View {
         destination: settings.destination,
         reader_name: destination::reader_name(settings.reader_app.as_deref()),
         reader_is_default: settings.reader_app.is_none(),
+        default_reader_name: destination::reader_name(None),
         text_folder: settings
             .text_folder
             .as_deref()
@@ -130,7 +133,7 @@ pub fn open(app: &AppHandle) -> tauri::Result<()> {
         window.show()?;
         return window.set_focus();
     }
-    let window = glass::window(app, LABEL, "settings.html", "Xtractor Settings", 460.0, 508.0)?;
+    let window = window::open(app, LABEL, "settings.html", "Xtractor Settings", 540.0, 470.0)?;
     // An app without a Dock icon is not brought forward by showing a window.
     #[cfg(target_os = "macos")]
     app.show()?;
@@ -186,6 +189,21 @@ pub async fn choose_text_folder(app: AppHandle) -> View {
 pub fn reset_text_folder(app: AppHandle) -> View {
     app.state::<Store>().update(|settings| settings.text_folder = None);
     view(&app)
+}
+
+/// Shows the folder Open writes into in Finder.
+#[tauri::command]
+pub fn show_text_folder(app: AppHandle) -> Result<(), String> {
+    let folder = destination::text_folder(&app.state::<Store>().get()).map_err(|err| err.to_string())?;
+    let status = std::process::Command::new("/usr/bin/open")
+        .arg(&folder)
+        .status()
+        .map_err(|err| err.to_string())?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err("Finder could not open the folder.".into())
+    }
 }
 
 /// A path with the user's home folder written as "~".

@@ -6,7 +6,7 @@ use tauri_plugin_autostart::ManagerExt;
 
 use crate::indicator::Ended;
 use crate::settings::{self, Store};
-use crate::{glass, permission};
+use crate::{permission, window};
 
 const LABEL: &str = "setup";
 
@@ -15,7 +15,7 @@ pub fn open(app: &AppHandle) -> tauri::Result<()> {
         window.show()?;
         return window.set_focus();
     }
-    let window = glass::window(app, LABEL, "setup.html", "Set up Xtractor", 540.0, 640.0)?;
+    let window = window::open(app, LABEL, "setup.html", "Set up Xtractor", 680.0, 600.0)?;
     // An app without a Dock icon is not brought forward by showing a window.
     #[cfg(target_os = "macos")]
     app.show()?;

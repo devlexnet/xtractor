@@ -14,6 +14,7 @@ mod settings;
 mod setup;
 mod temp;
 mod tray;
+mod window;
 
 use tauri::{AppHandle, Manager, RunEvent};
 
@@ -38,6 +39,7 @@ pub fn run() {
             settings::reset_reader_app,
             settings::choose_text_folder,
             settings::reset_text_folder,
+            settings::show_text_folder,
             settings::set_start_at_login,
             hotkey::set_hotkey,
             hotkey::record_hotkey,

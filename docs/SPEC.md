@@ -30,7 +30,7 @@ Product decisions settled in the design grilling (2026-12-12). Vocabulary lives 
 
 - One setting chooses the Destination: Copy (the default), Open, or both. There is one Hotkey; nothing is asked after a Capture.
 - **Open** writes a new timestamped `.txt` file each time and hands it to the Reader App.
-- **Where the files go**: the system's temporary folder, where cleanup is left to the operating system, unless the user chooses a folder of their own. In a chosen folder Xtractor never deletes a file; if the folder is gone at the next Capture it is made again.
+- **Where the files go**: the system's temporary folder, where cleanup is left to the operating system (macOS deletes files there 3 days after they were last opened), unless the user chooses a folder of their own. In a chosen folder Xtractor never deletes a file; if the folder is gone at the next Capture it is made again.
 - **Reader App**: the system's default app for `.txt` files, unless the user picks another in Settings.
 - **Both**: Copy happens first, then Open.
 - **Open fails** (the Reader App is gone or refuses the file): Xtractor does Copy instead and the Indicator says so.
@@ -47,14 +47,15 @@ Opens on first launch. Its steps:
 
 - There is no main window.
 - **Tray menu**: Capture · Settings… · Quit Xtractor.
-- **Settings**: one small window holding Hotkey, Destination, Reader App, the folder for opened files and start at login. Each change applies at once; there is no Save button.
+- **Settings**: one small window holding Hotkey, Destination, Reader App, the folder for opened files and start at login. Each change applies at once; there is no Save button. The Reader App and the folder are menus, as in macOS: the default first, the user's own choice if there is one, then "Choose…". Under the folder, a line says what happens to the files there, with "Show in Finder" to open it.
 
 ## Look
 
-- **Glass**: Settings, Setup and the Indicator are sheets of the system's own material with the controls drawn on them. On macOS 26 that material is Apple's Liquid Glass; on macOS 14 and 15, which have none, it is the system's blur.
+- **Brand column**: Settings and Setup are solid windows split in two. On the left, a column in the icon's wash (violet through blue to sea green) holds the icon and the name, and the Hotkey as key caps in Settings or the numbered steps in Setup; the traffic lights sit over it. On the right, the controls on a plain surface, one setting per row with a hairline between rows. Solid, so they look the same over any desktop picture.
+- **Glass**: the Indicator's capsule is Apple's Liquid Glass on macOS 26; on macOS 14 and 15, which have none, the capsule draws its own surface.
 - The Indicator is a capsule: a round sign (turning while it reads, a tick when done, an amber mark when there is nothing to paste), a word or two, and the first words of the text.
-- Colours follow the Mac's light or dark appearance. One accent, the violet of the icon. Type is the system's own, rounded for headings and for the Hotkey.
-- **Icon**: a viewfinder marking a Region with a text cursor inside it, on a wash from violet through blue to sea green. The Tray icon is the same viewfinder and cursor in one colour.
+- Colours follow the Mac's light or dark appearance. One accent, the violet of the icon; the main buttons and switches carry the wash. Type is the system's own, rounded for headings and for the Hotkey.
+- **Icon**: a viewfinder marking a Region with the letter X inside it, on a wash from violet through blue to sea green. The Tray icon is the same viewfinder and X in one colour.
 
 ## Reliability
 
@@ -66,7 +67,8 @@ Opens on first launch. Its steps:
 
 ## Distribution
 
-- Named Xtractor, identifier `net.devlex.xtractor`, MIT-licensed, on GitHub under `devlexnet`, shipped as a signed DMG through Releases.
+- Named Xtractor, identifier `net.devlex.xtractor`, MIT-licensed, on GitHub under `devlexnet`.
+- **Install and update are one command**: `curl -fsSL https://devlexnet.github.io/xtractor/install.sh | bash`. The script takes `Xtractor.zip` from the newest release, refuses it unless it carries our Developer ID, and replaces the copy in Applications. The user needs no developer tools.
 - Requires macOS 14 or later on Apple Silicon.
 - The only network request is an opt-in daily update check.
 
@@ -83,5 +85,5 @@ The first slice was a bare bundled app that proved the whole path (Hotkey, syste
 - [ ] **Indentation**: Vision returns each line without its leading spaces, so code loses its indentation, which "as seen on screen" would keep. Rebuilding it from where each line sits is undecided.
 - [ ] **Language correction** is off on the evidence of generated images (ADR 0002). Revisit with the Reliability set.
 - [ ] **A language the Mac doesn't read**: on macOS 14 and 15 nothing tells a Norwegian user why å and ø come out wrong. Whether Setup or Settings should say which languages this Mac reads is undecided.
-- [ ] **Release**: the signed and notarized DMG, the Releases page and the opt-in update check are not built. Until they are, Xtractor is built from source and makes no network request at all.
+- [ ] **Release**: the install script and `make release` are ready, but nothing is published. The command needs a public repository, GitHub Pages and a first release with `Xtractor.zip`. A notarized DMG, for people who download in a browser, and the opt-in update check are not built; until the latter is, the app makes no network request at all.
 - [ ] **Windows and Linux**: capture, the Extraction engine (Linux needs a bundled one) and the default Hotkey scheme (Ctrl+Alt acts as AltGr on European layouts) are decided in their own phases.
