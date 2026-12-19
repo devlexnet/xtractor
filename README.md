@@ -32,13 +32,19 @@ The command works from the first release on; until then, [build from source](#bu
 You need Rust, Node with pnpm, and Xcode's command line tools.
 
 ```sh
-pnpm install
-pnpm app:install    # builds Xtractor.app, installs it into /Applications and opens it
+make install    # builds Xtractor.app, installs it into /Applications and opens it
+make dev        # runs it from source
+make check      # runs everything GitHub checks: build, formatting, lints and tests
 ```
 
-`scripts/package.sh` makes the signed `Xtractor.zip` that a release carries, and prints the command that publishes it.
+`make` lists every command. `make check` also needs `brew install actionlint shellcheck`. The tests read the Screenshots in `src-tauri/tests/fixtures`.
 
-`cd src-tauri && cargo test` runs the tests, which read the Screenshots in `src-tauri/tests/fixtures`.
+### Release
+
+1. `make version V=0.2.0` sets the version. Merge that to `main`.
+2. On `main`, `make release` runs the checks, builds the signed `Xtractor.zip`, asks, and publishes it on GitHub.
+
+It needs a Developer ID certificate in the keychain and `gh` signed in. `make package` builds the zip without publishing.
 
 ## How it is built
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build Xtractor.app, sign it and pack it as Xtractor.zip, the file site/install.sh downloads from
-# the newest release. Publishes nothing: the last line printed is the command that does.
+# the newest release. Publishes nothing; scripts/release.sh does.
 #
 #   scripts/package.sh              build and pack
 #   scripts/package.sh --no-build   pack the last build again
@@ -25,9 +25,9 @@ case "${1:-}" in
   *) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
 
-codesign --verify --deep --strict "$BUILT"
+# The same test as in site/install.sh, which would refuse anything else.
+signer='=anchor apple generic and identifier "net.devlex.xtractor" and certificate leaf[subject.OU] = "AA4BN76SVR"'
+codesign --verify --deep --strict -R "$signer" "$BUILT"
 rm -f "$ZIP"
 ditto -c -k --keepParent "$BUILT" "$ZIP"
-version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUILT/Contents/Info.plist")"
 echo "packed $ZIP"
-echo "to publish: gh release create v$version '$ZIP' --repo devlexnet/xtractor --title 'Xtractor $version' --generate-notes"
