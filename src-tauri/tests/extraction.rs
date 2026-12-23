@@ -105,7 +105,7 @@ fn reads_code_without_rewriting_it() {
 #[test]
 fn reads_text_that_touches_the_edge() {
     matches("close-list.png", "- eggs\n- milk\n- 2 kg flour", 1.0);
-    matches("close-word.png", "Fjellstua-5G", 1.0);
+    matches("close-word.png", "Lighthouse-7G", 1.0);
 }
 
 /// Type of 8 and 9 px, as on a display that is not Retina: read once it came out as

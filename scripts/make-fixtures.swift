@@ -48,7 +48,7 @@ try png("Xtractor reads text.", px: 26, dark: false, mono: false, cols: 20, rows
 
 // Regions marked close round the text, small type, and pieces the engine gives out of order.
 try close("- eggs\n- milk\n- 2 kg flour", px: 13, margin: 0, to: dir + "close-list.png")
-try close("Fjellstua-5G", px: 13, margin: 0, to: dir + "close-word.png")
+try close("Lighthouse-7G", px: 13, margin: 0, to: dir + "close-word.png")
 try close("v2.13.0 (build 4471)", px: 9, margin: 2, ink: NSColor(white: 0.45, alpha: 1), to: dir + "small-grey.png")
 try close("Last updated 3 minutes ago", px: 8, margin: 6, to: dir + "small-8px.png")
 try close("{\n  \"hotkey\": \"control+alt+KeyW\",\n  \"set_up\": true\n}", px: 12, margin: 12, mono: true, ink: NSColor(white: 0.9, alpha: 1), paper: NSColor(white: 0.12, alpha: 1), to: dir + "json-dark.png")
