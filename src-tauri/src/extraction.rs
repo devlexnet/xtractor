@@ -2,6 +2,7 @@
 //! engine behind this one interface (ADR 0002).
 
 mod layout;
+mod monospace;
 #[cfg(target_os = "macos")]
 mod vision;
 
@@ -22,7 +23,8 @@ pub enum Extraction {
 /// Reads the text in a Screenshot, given as the bytes of an image file. `Err` is an Extraction
 /// Failure and says why.
 pub fn extract(screenshot: &[u8]) -> Result<Extraction, String> {
-    Ok(shape(layout::lines(vision::fragments(screenshot)?)))
+    let found = vision::read(screenshot)?;
+    Ok(shape(layout::lines(found.fragments, found.cell)))
 }
 
 /// The languages this computer's engine reads, as identifiers like `nb-NO`. Text in any other
@@ -48,7 +50,7 @@ pub fn warm_up() {
 /// picture three to four times slower (about 170 ms against 40), and marking a Region takes
 /// longer than waking does.
 pub fn wake() {
-    let _ = vision::fragments(WARMUP);
+    let _ = vision::read(WARMUP);
 }
 
 /// Keeps line breaks as seen, trims trailing spaces, and drops blank lines at either end.

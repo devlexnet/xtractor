@@ -8,7 +8,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::DialogExt;
 
-use crate::{destination, hotkey, window};
+use crate::{destination, hotkey, language, update, window};
 
 const LABEL: &str = "settings";
 
@@ -33,6 +33,8 @@ pub struct Settings {
     /// The folder Open writes its files into. None: the system's temporary folder, which macOS
     /// clears by itself.
     pub text_folder: Option<String>,
+    /// Ask GitHub once a day whether there is a newer version. Off until the user turns it on.
+    pub check_updates: bool,
     /// Setup was finished once; until then it opens at launch.
     pub set_up: bool,
 }
@@ -44,6 +46,7 @@ impl Default for Settings {
             destination: Destination::Copy,
             reader_app: None,
             text_folder: None,
+            check_updates: false,
             set_up: false,
         }
     }
@@ -108,6 +111,9 @@ pub struct View {
     text_folder: String,
     text_folder_is_temporary: bool,
     start_at_login: bool,
+    check_updates: bool,
+    /// The user's languages that this Mac does not read.
+    unread: language::Unread,
 }
 
 fn view(app: &AppHandle) -> View {
@@ -125,6 +131,8 @@ fn view(app: &AppHandle) -> View {
             .map_or_else(|| "A temporary folder".into(), tilde),
         text_folder_is_temporary: settings.text_folder.is_none(),
         start_at_login: app.autolaunch().is_enabled().unwrap_or(false),
+        check_updates: settings.check_updates,
+        unread: language::unread(),
     }
 }
 
@@ -133,7 +141,8 @@ pub fn open(app: &AppHandle) -> tauri::Result<()> {
         window.show()?;
         return window.set_focus();
     }
-    let window = window::open(app, LABEL, "settings.html", "Xtractor Settings", 540.0, 470.0)?;
+    let height = 500.0 + language::unread().room();
+    let window = window::open(app, LABEL, "settings.html", "Xtractor Settings", 540.0, height)?;
     // An app without a Dock icon is not brought forward by showing a window.
     #[cfg(target_os = "macos")]
     app.show()?;
@@ -230,6 +239,15 @@ pub fn set_start_at_login(app: AppHandle, on: bool) -> Result<View, String> {
     Ok(view(&app))
 }
 
+#[tauri::command]
+pub fn set_check_updates(app: AppHandle, on: bool) -> View {
+    app.state::<Store>().update(|settings| settings.check_updates = on);
+    if on {
+        update::check_now(&app);
+    }
+    view(&app)
+}
+
 /// The login item names Xtractor by where it was when start at login was turned on. An installed
 /// copy points it at itself at every launch, so it stays right after the app is moved into
 /// Applications or replaced there. A build run from anywhere else leaves it alone.
@@ -270,6 +288,7 @@ mod tests {
             destination: Destination::Both,
             reader_app: Some("/Applications/Notes.app".into()),
             text_folder: Some("/Users/someone/Documents/Xtractor".into()),
+            check_updates: true,
             set_up: true,
         };
         write(&path, &saved).unwrap();
@@ -282,5 +301,9 @@ mod tests {
         let settings: Settings = serde_json::from_str(r#"{"destination":"open","gone":1}"#).unwrap();
         assert_eq!(settings.destination, Destination::Open);
         assert_eq!(settings.hotkey, hotkey::DEFAULT);
+        assert!(
+            !settings.check_updates,
+            "nobody is signed up for checks they did not ask for"
+        );
     }
 }

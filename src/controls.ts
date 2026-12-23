@@ -14,6 +14,8 @@ export type View = {
   text_folder: string;
   text_folder_is_temporary: boolean;
   start_at_login: boolean;
+  check_updates: boolean;
+  unread: { names: string[]; newer_macos_reads: boolean };
 };
 
 const TAKEN = "Another app already uses these keys, so they may not start a Capture. Choose different keys.";
@@ -23,7 +25,16 @@ const DOES: Record<Destination, string> = {
   both: "The text goes to the clipboard, and also opens as a new file in an app.",
 };
 
+/** Says which of the user's languages this Mac does not read, or nothing when it reads them all. */
+function unreadSays({ names, newer_macos_reads }: View["unread"]) {
+  if (!names.length) return "";
+  const list = new Intl.ListFormat("en").format(names);
+  const says = `This Mac can't fully read ${list}: some letters may come out wrong.`;
+  return newer_macos_reads ? `${says} macOS 26 fixes that.` : says;
+}
+
 const MARKUP = `
+  <p class="note unread" id="c-unread"></p>
   <div class="row">
     <span class="name" id="c-hotkey-name">Hotkey<small id="c-hotkey-hint">Click the keys to change them</small></span>
     <button class="keys" id="c-hotkey" aria-labelledby="c-hotkey-name"></button>
@@ -49,11 +60,15 @@ const MARKUP = `
     </div>
     <p class="hint folder-says"><span id="c-folder-does"></span> <button class="link" id="c-show-folder">Show in Finder</button></p>
   </div>
-  <label class="row last">
+  <label class="row">
     <span class="name">Start at login</span>
     <input type="checkbox" class="switch" role="switch" id="c-login" />
   </label>
-  <p class="note" id="c-login-note" role="status"></p>`;
+  <p class="note" id="c-login-note" role="status"></p>
+  <label class="row last">
+    <span class="name">Check for updates<small>Asks GitHub once a day for the newest version</small></span>
+    <input type="checkbox" class="switch" role="switch" id="c-updates" />
+  </label>`;
 
 /** Fills a menu with `[value, label]` items, an empty pair being a separator, and picks `chosen`. */
 function fill(menu: HTMLSelectElement, items: string[][], chosen: string) {
@@ -79,6 +94,7 @@ export async function mountControls(root: HTMLElement, deferLogin = false, shown
   const hotkeyNote = $("hotkey-note");
   const segments = [...root.querySelectorAll<HTMLButtonElement>("[data-destination]")];
   const login = $<HTMLInputElement>("login");
+  const updates = $<HTMLInputElement>("updates");
   const reader = $<HTMLSelectElement>("reader");
   const folder = $<HTMLSelectElement>("folder");
 
@@ -106,6 +122,8 @@ export async function mountControls(root: HTMLElement, deferLogin = false, shown
       ? "macOS deletes files here 3 days after they were last opened. Choose a folder to keep them."
       : "Each Capture is kept here as a text file until you delete it.";
     if (!deferLogin) login.checked = view.start_at_login;
+    updates.checked = view.check_updates;
+    $("unread").textContent = unreadSays(view.unread);
     shown?.(view);
   }
 
@@ -126,6 +144,7 @@ export async function mountControls(root: HTMLElement, deferLogin = false, shown
     if (folder.value === "temporary") run("reset_text_folder")();
     else if (folder.value === "choose") run("choose_text_folder")();
   });
+  updates.addEventListener("change", () => run("set_check_updates", { on: updates.checked })());
   $("show-folder").addEventListener("click", () => invoke("show_text_folder"));
   if (deferLogin) {
     login.checked = true;

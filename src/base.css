@@ -201,6 +201,10 @@ main {
   color: var(--caution);
 }
 
+.note.unread {
+  padding: 2px 0 6px;
+}
+
 .hint:empty,
 .note:empty {
   display: none;
