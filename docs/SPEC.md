@@ -24,7 +24,7 @@ Product decisions settled in the design grilling (2026-12-12). Vocabulary lives 
 - **Permission missing**: if Screen Recording is not granted when the Hotkey is pressed, Xtractor opens Setup at the permission step instead of capturing.
 - **Hotkey taken**: if another app holds the Hotkey, the Tray icon shows a warning and Settings asks for a different one.
 - **Changing the Hotkey**: in Settings or in Setup, the user clicks the keys shown and presses new ones; Esc or a click elsewhere keeps the old ones. While new keys are being recorded Xtractor lets go of the current Hotkey, so pressing it there starts no Capture. A Hotkey needs at least one modifier key.
-- **Default Hotkey (macOS)**: ⌃⌥W, rebindable. It sits under the left hand, leaving the mouse hand free for the drag, and avoids Zpeak's letters (R, L, M, X, P, S) and the ⌃⌥ set of Rectangle, a common window manager, which takes D, E, T, F, G, U, I, J, K, C, N and B (⌃⌥T was the first choice and collided with it on the first test Mac).
+- **Default Hotkey (macOS)**: ⌃⌥W, rebindable. It sits under the left hand, leaving the mouse hand free for the drag, and avoids Zpeak's letters (R, L, M, X, P, S) and the ⌃⌥ set of Rectangle, a common window manager, which takes D, E, T, F, G, U, I, J, K, C, N and B (⌃⌥T was the first choice and collides with it).
 
 ## Destinations
 
@@ -82,5 +82,5 @@ The first slice was a bare bundled app that proved the whole path (Hotkey, syste
 
 ## Open items
 
-- [ ] **Release**: the install script and `make release` are ready, but nothing is published. The command needs a public repository, GitHub Pages and a first release with `Xtractor.zip`. Until then the update check gets no answer. A notarized DMG, for people who download in a browser, is not built.
+- [ ] **Release**: the install script, the Release workflow and `make release` are ready ([RELEASING.md](RELEASING.md)), but nothing is published. The command needs a public repository, GitHub Pages and a first release with `Xtractor.zip`. Until then the update check gets no answer. A notarized DMG, for people who download in a browser, is not built.
 - [ ] **Windows and Linux**: capture, the Extraction engine (Linux needs a bundled one) and the default Hotkey scheme (Ctrl+Alt acts as AltGr on European layouts) are decided in their own phases.

@@ -28,6 +28,9 @@ esac
 # The same test as in site/install.sh, which would refuse anything else.
 signer='=anchor apple generic and identifier "net.devlex.xtractor" and certificate leaf[subject.OU] = "AA4BN76SVR"'
 codesign --verify --deep --strict -R "$signer" "$BUILT"
-rm -f "$ZIP"
+rm -f "$ZIP" "$ZIP.sha256"
 ditto -c -k --keepParent "$BUILT" "$ZIP"
+(cd "$(dirname "$ZIP")" && shasum -a 256 Xtractor.zip > Xtractor.zip.sha256)
+# For the Release workflow.
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then echo "zip=$ZIP" >> "$GITHUB_OUTPUT"; fi
 echo "packed $ZIP"

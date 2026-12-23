@@ -1,0 +1,52 @@
+# Licences, security advisories and sources of the dependencies, on every pull request and push to
+# main, and weekly, since new advisories appear without any change here. `make audit` runs both.
+#
+# - cargo-deny (src-tauri/deny.toml): Rust licences (CONTRIBUTING: no GPL), RustSec advisories,
+#   crate sources.
+# - pnpm audit: npm advisories.
+name: Dependencies
+
+on:
+  # Every pull request, not only ones that change dependencies: the checks are required on main
+  # (docs/RELEASING.md), and a required check that never starts blocks the merge.
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "11 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rust:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A prebuilt binary: cargo-deny's own action is a Docker action, built on the runner from
+      # Docker Hub, whose anonymous pull limits fail jobs for reasons outside this repository.
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-deny
+      - run: cargo deny check
+        working-directory: src-tauri
+
+  npm:
+    name: pnpm audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: pnpm audit

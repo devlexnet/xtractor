@@ -1,8 +1,8 @@
 # Type checks, formatting, lints and tests on every pull request and push to main, and a lint of
-# the workflows themselves. The tests run Extraction against the Screenshots in
-# src-tauri/tests/fixtures (SPEC: Reliability), which needs macOS. They run on the oldest macOS
-# GitHub offers (Xtractor supports macOS 14, which GitHub has retired) and on the newest, because
-# the engine's languages grow with macOS.
+# the workflows themselves. `make check` runs the same on a Mac. The tests run Extraction against
+# the Screenshots in src-tauri/tests/fixtures (SPEC: Reliability), which needs macOS. They run on the
+# oldest macOS GitHub offers (Xtractor supports macOS 14, which GitHub has retired) and on the
+# newest, because the engine's languages grow with macOS.
 name: CI
 
 on:
@@ -10,8 +10,7 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: read
+permissions: {}
 
 # A newer push to the same branch or pull request replaces the run in progress.
 concurrency:
@@ -21,6 +20,8 @@ concurrency:
 jobs:
   check:
     name: check (${{ matrix.os }})
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -32,20 +33,23 @@ jobs:
             must_read: en-US,nb-NO
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
+          toolchain: stable
           components: rustfmt, clippy
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
           # The two Macs have different system libraries, so they don't share a cache.
@@ -83,11 +87,18 @@ jobs:
 
   workflows:
     name: lint workflows
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      # actionlint, with shellcheck for the run: steps (both on GitHub's Ubuntu image).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # actionlint, with shellcheck for the run: steps (both on GitHub's Ubuntu image), and the
+      # repository's own shell scripts. The download script is pinned to actionlint v1.7.12's commit.
       - name: actionlint
         run: |
-          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/914e7df21a07ef503a81201c76d2b11c789d3fca/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color
+      - name: shellcheck
+        run: shellcheck scripts/*.sh site/install.sh

@@ -7,7 +7,7 @@ MUST_READ := $(shell [ "$(MACOS)" -ge 26 ] && echo en-US,nb-NO || echo en-US)
 
 .DEFAULT_GOAL := help
 .NOTPARALLEL:
-.PHONY: help deps dev build test lint check install package version release
+.PHONY: help deps dev build test lint audit check install package licenses version release
 
 help: ## List these commands
 	@awk -F ':.*## ' '/^[a-z]+:.*## / { printf "  make %-10s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -32,7 +32,12 @@ lint: build ## Check formatting, Rust lints, workflows and shell scripts
 	actionlint
 	shellcheck scripts/*.sh site/install.sh
 
-check: lint test ## Run everything GitHub checks, on this Mac
+audit: ## Check the dependencies' licences and security advisories
+	@command -v cargo-deny >/dev/null || { echo "needs cargo-deny: brew install cargo-deny" >&2; exit 1; }
+	cd src-tauri && cargo deny check
+	pnpm audit
+
+check: lint test audit ## Run everything GitHub checks, on this Mac
 
 install: ## Build the app, put it in Applications and open it
 	scripts/install.sh
@@ -40,8 +45,11 @@ install: ## Build the app, put it in Applications and open it
 package: ## Build the signed Xtractor.zip, without publishing it
 	scripts/package.sh
 
-version: ## Set the version, for example: make version V=0.2.0
+licenses: ## Write THIRD_PARTY_LICENSES.md, the crate licences a release carries
+	scripts/licenses.sh
+
+version: ## Prepare a release: set the version and date its CHANGELOG notes, as in V=0.2.0
 	@scripts/version.sh "$(V)"
 
-release: ## Check, package and publish the version on main (asks first)
+release: ## Draft the release of the version on main from this Mac (docs/RELEASING.md)
 	@scripts/release.sh

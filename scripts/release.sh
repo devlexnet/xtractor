@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Publish the version on main as a GitHub release with Xtractor.zip, the file site/install.sh
-# downloads. Runs the checks and builds the app first, and asks before it publishes.
+# Drafts the release of the version on main from this Mac, as the Release workflow does on GitHub
+# (docs/RELEASING.md): runs the checks, builds and signs Xtractor.zip, and creates a draft GitHub
+# Release with the zip, its SHA-256 and the version's CHANGELOG section. The owner publishes the
+# draft on GitHub; nothing reaches users before that.
 set -euo pipefail
 
 REPO=devlexnet/xtractor
 cd "$(dirname "$0")/.."
 
 fail() {
-  echo "nothing was released: $1" >&2
+  echo "nothing was drafted: $1" >&2
   exit 1
 }
 
@@ -21,20 +23,16 @@ git fetch --quiet origin main
 for file in package.json src-tauri/tauri.conf.json; do
   grep -q "\"version\": \"$version\"" "$file" || fail "$file has another version than Cargo.toml; run make version V=$version."
 done
+notes="$(scripts/notes.sh "$version")" || fail "CHANGELOG.md has no dated section for $version; run make version V=$version."
 gh auth status >/dev/null 2>&1 || fail "sign in to GitHub first: gh auth login."
-remote_tag="$(git ls-remote --tags origin "refs/tags/$tag")" || fail "GitHub could not be reached."
-[[ -z "$remote_tag" ]] || fail "$tag exists already; set a new version with make version V=…"
+existing="$(gh api --paginate "repos/$REPO/releases" --jq '.[].tag_name')" || fail "GitHub could not be reached."
+! grep -qxF "$tag" <<< "$existing" || fail "$tag already has a release or a draft."
 
 make check
 scripts/package.sh
 [[ -z "$(git status --porcelain)" ]] || fail "the build changed files in the repository; commit or undo them."
 
-echo
-if [[ "$(gh repo view "$REPO" --json visibility --jq .visibility)" != PUBLIC ]]; then
-  echo "$REPO is not public, so the install command will not work for others yet."
-fi
-read -r -p "Publish Xtractor $version to $REPO? Type $version to go ahead: " answer || true
-[[ "${answer:-}" == "$version" ]] || fail "you did not type $version."
-
-gh release create "$tag" src-tauri/target/release/bundle/Xtractor.zip \
-  --repo "$REPO" --target "$(git rev-parse HEAD)" --title "Xtractor $version" --generate-notes
+zip=src-tauri/target/release/bundle/Xtractor.zip
+gh release create "$tag" "$zip" "$zip.sha256" --draft \
+  --repo "$REPO" --target "$(git rev-parse HEAD)" --title "Xtractor $version" --notes "$notes"
+echo "Drafted $tag. Check it on GitHub and publish it there."
