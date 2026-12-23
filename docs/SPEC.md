@@ -8,8 +8,8 @@ Product decisions settled in the design grilling (2026-12-12). Vocabulary lives 
 - **Marking the Region**: on macOS, the system's own crosshair (the one from ⌘⇧4), in its region-only, silent mode. Esc cancels: nothing is delivered and the clipboard is untouched. There is no window capture, full-screen capture, image file or clipboard image as a source.
 - **One Capture at a time**: while the crosshair is up or an Extraction is running, pressing the Hotkey again does nothing.
 - **Screenshot**: written to a private temporary file for a moment and deleted as soon as it has been read, also on cancel, and any leftover is removed at the next launch after a crash. It never touches the clipboard. There is no History.
-- **Extracted Text**: plain text with line breaks exactly as seen on screen and trailing spaces trimmed. Wrapped lines are not joined into paragraphs. Lines come out from the top down, and text side by side on one line comes out as one line, left to right. The language is detected automatically; there is no language picker.
-- **Languages**: those the Mac's own engine reads, which grow with macOS. macOS 15 reads 18 (English, French, Italian, German, Spanish, Portuguese, Chinese, Cantonese, Korean, Japanese, Russian, Ukrainian, Thai, Vietnamese and Arabic among them); macOS 26 adds Norwegian, Danish, Swedish, Dutch, Polish, Czech, Romanian, Turkish, Indonesian and Malay. On an older macOS, text in a language the engine lacks is still delivered, with its own letters as their nearest look-alikes (å as ä, ø as e).
+- **Extracted Text**: plain text with line breaks exactly as seen on screen and trailing spaces trimmed. Wrapped lines are not joined into paragraphs. Monospaced text, as code is set in, keeps its indentation, counted from the leftmost line; other text starts every line at the left. Lines come out from the top down, and text side by side on one line comes out as one line, left to right. The language is detected automatically; there is no language picker.
+- **Languages**: those the Mac's own engine reads, which grow with macOS. macOS 15 reads 18 (English, French, Italian, German, Spanish, Portuguese, Chinese, Cantonese, Korean, Japanese, Russian, Ukrainian, Thai, Vietnamese and Arabic among them); macOS 26 adds Norwegian, Danish, Swedish, Dutch, Polish, Czech, Romanian, Turkish, Indonesian and Malay. On an older macOS, text in a language the engine lacks is still delivered, with its own letters as their nearest look-alikes (å as ä, ø as e). When one of the user's own languages in System Settings is such a language, Settings and Setup say so, and say when macOS 26 reads it.
 - **How a Capture ends**:
 
   | Outcome | Destination | Clipboard | Indicator |
@@ -41,13 +41,13 @@ Opens on first launch. Its steps:
 
 1. Screen Recording, granted in System Settings.
 2. A trial Capture: the user presses the Hotkey and marks a sample. The Hotkey can be changed right there, which is also the way out when another app holds it. The step says beforehand that macOS (15 and later) may ask whether Xtractor can go past the system's window picker, and to choose Allow: that alert is separate from the Screen Recording permission, comes with the first real Capture, and cannot be answered in advance.
-3. The user's own choices, each with a working default so the step can be passed with one click: Hotkey, Destination, Reader App, the folder for opened files, and start at login (on by default, applied when Setup ends).
+3. The user's own choices, each with a working default so the step can be passed with one click: Hotkey, Destination, Reader App, the folder for opened files, start at login (on by default, applied when Setup ends), and checking for updates (off by default).
 
 ## Settings and Tray
 
 - There is no main window.
-- **Tray menu**: Capture · Settings… · Quit Xtractor.
-- **Settings**: one small window holding Hotkey, Destination, Reader App, the folder for opened files and start at login. Each change applies at once; there is no Save button. The Reader App and the folder are menus, as in macOS: the default first, the user's own choice if there is one, then "Choose…". Under the folder, a line says what happens to the files there, with "Show in Finder" to open it.
+- **Tray menu**: Capture · Settings… · Quit Xtractor. When an update is found, "Update to Xtractor …" comes first.
+- **Settings**: one small window holding Hotkey, Destination, Reader App, the folder for opened files, start at login and checking for updates. Each change applies at once; there is no Save button. The Reader App and the folder are menus, as in macOS: the default first, the user's own choice if there is one, then "Choose…". Under the folder, a line says what happens to the files there, with "Show in Finder" to open it.
 
 ## Look
 
@@ -70,7 +70,7 @@ Opens on first launch. Its steps:
 - Named Xtractor, identifier `net.devlex.xtractor`, MIT-licensed, on GitHub under `devlexnet`.
 - **Install and update are one command**: `curl -fsSL https://devlexnet.github.io/xtractor/install.sh | bash`. The script takes `Xtractor.zip` from the newest release, refuses it unless it carries our Developer ID, and replaces the copy in Applications. The user needs no developer tools.
 - Requires macOS 14 or later on Apple Silicon.
-- The only network request is an opt-in daily update check.
+- **Updates**: off until the user turns on Check for updates. Then Xtractor asks GitHub once a day which release is the newest; that is the only time it uses the network, and the question carries nothing about the user. When there is a newer one the Tray menu offers it, and choosing it runs the install script on the copy that is running. Without an answer it asks again the next day, and the user is not bothered.
 
 ## Out of v1
 
@@ -82,8 +82,5 @@ The first slice was a bare bundled app that proved the whole path (Hotkey, syste
 
 ## Open items
 
-- [ ] **Indentation**: Vision returns each line without its leading spaces, so code loses its indentation, which "as seen on screen" would keep. Rebuilding it from where each line sits is undecided.
-- [ ] **Language correction** is off on the evidence of generated images (ADR 0002). Revisit with the Reliability set.
-- [ ] **A language the Mac doesn't read**: on macOS 14 and 15 nothing tells a Norwegian user why å and ø come out wrong. Whether Setup or Settings should say which languages this Mac reads is undecided.
-- [ ] **Release**: the install script and `make release` are ready, but nothing is published. The command needs a public repository, GitHub Pages and a first release with `Xtractor.zip`. A notarized DMG, for people who download in a browser, and the opt-in update check are not built; until the latter is, the app makes no network request at all.
+- [ ] **Release**: the install script and `make release` are ready, but nothing is published. The command needs a public repository, GitHub Pages and a first release with `Xtractor.zip`. Until then the update check gets no answer. A notarized DMG, for people who download in a browser, is not built.
 - [ ] **Windows and Linux**: capture, the Extraction engine (Linux needs a bundled one) and the default Hotkey scheme (Ctrl+Alt acts as AltGr on European layouts) are decided in their own phases.

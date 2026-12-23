@@ -10,7 +10,7 @@ use tauri::{
 };
 
 use crate::settings::Store;
-use crate::{capture, hotkey, settings};
+use crate::{capture, hotkey, settings, update};
 
 const ID: &str = "xtractor";
 const IDLE: &[u8] = include_bytes!("../icons/tray.png");
@@ -24,12 +24,22 @@ static IS_WORKING: AtomicBool = AtomicBool::new(false);
 /// The menu's Capture item, which names the Hotkey.
 struct CaptureItem(MenuItem<Wry>);
 
+/// The menu, and its Update item, which is only in it once there is an update.
+struct Updates {
+    menu: Menu<Wry>,
+    item: MenuItem<Wry>,
+}
+
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let capture = MenuItem::with_id(app, "capture", "Capture", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "Settings…", true, Some("Cmd+,"))?;
     let quit = MenuItem::with_id(app, "quit", "Quit Xtractor", true, Some("Cmd+Q"))?;
     let menu = Menu::with_items(app, &[&capture, &settings, &PredefinedMenuItem::separator(app)?, &quit])?;
     app.manage(CaptureItem(capture));
+    app.manage(Updates {
+        menu: menu.clone(),
+        item: MenuItem::with_id(app, "update", "Update", true, None::<&str>)?,
+    });
 
     TrayIconBuilder::with_id(ID)
         .icon_templated(Image::from_bytes(IDLE)?)
@@ -43,11 +53,34 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                     log::error!("could not open Settings: {err}");
                 }
             }
+            "update" => update::install(app),
             "quit" => app.exit(0),
             _ => {}
         })
         .build(app)?;
     Ok(())
+}
+
+/// Puts the Update item at the top of the menu, or changes what it says.
+pub fn offer_update(app: &AppHandle, says: &str) {
+    let Updates { menu, item } = &*app.state::<Updates>();
+    let shown = item
+        .set_text(says)
+        .and_then(|()| item.set_enabled(true))
+        .and_then(|()| match menu.get("update") {
+            Some(_) => Ok(()),
+            None => menu.insert(item, 0),
+        });
+    if let Err(err) = shown {
+        log::error!("could not offer the update in the Tray menu: {err}");
+    }
+}
+
+/// The update is being downloaded.
+pub fn updating(app: &AppHandle) {
+    let item = &app.state::<Updates>().item;
+    let _ = item.set_text("Updating Xtractor…");
+    let _ = item.set_enabled(false);
 }
 
 /// Shows on the icon whether an Extraction is running.

@@ -256,7 +256,7 @@
           <figure class="window">
             <picture>
               <source srcset="images/settings-dark.png" media="(prefers-color-scheme: dark)" />
-              <img src="images/settings-light.png" width="1080" height="940" loading="lazy" alt="Xtractor's Settings window: the Hotkey, what happens after a Capture, which app opens the text, where files are saved, and start at login." />
+              <img src="images/settings-light.png" width="1080" height="1000" loading="lazy" alt="Xtractor's Settings window: the Hotkey, what happens after a Capture, which app opens the text, where files are saved, start at login, and checking for updates." />
             </picture>
           </figure>
           <p class="small">Change the Hotkey and the rest in Settings, from the menu bar icon.</p>
@@ -265,7 +265,7 @@
         <section id="private">
           <h2>What you capture stays on your Mac</h2>
           <ul class="plain">
-            <li>The text is read by macOS's own text recognition, on your Mac. Xtractor makes no network requests.</li>
+            <li>The text is read by macOS's own text recognition, on your Mac. Xtractor only goes online if you turn on Check for updates, and then only to ask GitHub for the newest version.</li>
             <li>The picture of what you marked is deleted as soon as it has been read. It never touches your clipboard.</li>
             <li>There is no history, no account and no log of what was read.</li>
             <li>The language is found automatically, among those your macOS reads. Norwegian, Danish, Swedish, Dutch and six more need macOS 26.</li>
@@ -280,7 +280,7 @@
             <code id="command">curl -fsSL https://devlexnet.github.io/xtractor/install.sh | bash</code>
             <button id="copy" type="button">Copy</button>
           </div>
-          <p>It downloads Xtractor, checks its signature, puts it in Applications and opens it. Run it again to update.</p>
+          <p>It downloads Xtractor, checks its signature, puts it in Applications and opens it. Run it again to update, or turn on Check for updates in Settings.</p>
           <p>Setup then asks for the Screen Recording permission, which macOS requires of any app that reads the screen, and lets you try a first Capture. After that, Xtractor is the small viewfinder in your menu bar.</p>
           <p class="small">Want to build it yourself? <a href="https://github.com/devlexnet/xtractor#build-from-source">The steps are on GitHub</a>.</p>
           <p class="small">On macOS 26, the Indicator is made of Apple's Liquid Glass. On macOS 14 and 15 it draws its own surface.</p>

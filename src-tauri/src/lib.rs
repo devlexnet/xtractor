@@ -8,12 +8,14 @@ pub mod extraction;
 mod glass;
 mod hotkey;
 mod indicator;
+mod language;
 mod permission;
 mod region;
 mod settings;
 mod setup;
 mod temp;
 mod tray;
+mod update;
 mod window;
 
 use tauri::{AppHandle, Manager, RunEvent};
@@ -41,6 +43,7 @@ pub fn run() {
             settings::reset_text_folder,
             settings::show_text_folder,
             settings::set_start_at_login,
+            settings::set_check_updates,
             hotkey::set_hotkey,
             hotkey::record_hotkey,
             glass::has_glass,
@@ -70,6 +73,7 @@ pub fn run() {
             // The engine's first run is slow, so it happens now rather than in the first Capture
             // (ADR 0003).
             std::thread::spawn(extraction::warm_up);
+            update::start(app);
             if !app.state::<settings::Store>().get().set_up {
                 setup::open(app)?;
             }
