@@ -82,5 +82,5 @@ The first slice was a bare bundled app that proved the whole path (Hotkey, syste
 
 ## Open items
 
-- [ ] **Release**: the install script and `make release` are ready, but nothing is published. The command needs a public repository, GitHub Pages and a first release with `Xtractor.zip`. Until then the update check gets no answer. A notarized DMG, for people who download in a browser, is not built.
+- [ ] **Release**: the install script, the Release workflow and `make release` are ready ([RELEASING.md](RELEASING.md)), but nothing is published. The command needs a public repository, GitHub Pages and a first release with `Xtractor.zip`. Until then the update check gets no answer. A notarized DMG, for people who download in a browser, is not built.
 - [ ] **Windows and Linux**: capture, the Extraction engine (Linux needs a bundled one) and the default Hotkey scheme (Ctrl+Alt acts as AltGr on European layouts) are decided in their own phases.

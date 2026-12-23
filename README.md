@@ -1,4 +1,13 @@
-# Xtractor
+<p align="center"><img src="site/images/icon.png" width="96" alt="" /></p>
+
+<h1 align="center">Xtractor</h1>
+
+<p align="center">
+  <a href="https://github.com/devlexnet/xtractor/actions/workflows/ci.yml"><img src="https://github.com/devlexnet/xtractor/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/devlexnet/xtractor/actions/workflows/dependencies.yml"><img src="https://github.com/devlexnet/xtractor/actions/workflows/dependencies.yml/badge.svg" alt="Dependencies" /></a>
+  <a href="https://github.com/devlexnet/xtractor/releases/latest"><img src="https://img.shields.io/github/v/release/devlexnet/xtractor?label=release" alt="Latest release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" /></a>
+</p>
 
 Copy text from anything on your screen. Press <kbd>⌃⌥W</kbd>, drag across the text, and paste. The text is read on your Mac and never leaves it.
 
@@ -40,15 +49,14 @@ make check      # runs everything GitHub checks: build, formatting, lints and te
 
 `make` lists every command. `make check` also needs `brew install actionlint shellcheck`. The tests read the Screenshots in `src-tauri/tests/fixtures`.
 
-### Release
+Releases are drafted from a dated section of [CHANGELOG.md](CHANGELOG.md) and published by the owner: see [docs/RELEASING.md](docs/RELEASING.md).
 
-1. `make version V=0.2.0` sets the version. Merge that to `main`.
-2. On `main`, `make release` runs the checks, builds the signed `Xtractor.zip`, asks, and publishes it on GitHub.
+## Contributing
 
-It needs a Developer ID certificate in the keychain and `gh` signed in. `make package` builds the zip without publishing.
+Issues and pull requests are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) says how. Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## How it is built
 
 A Tauri 2 app with a Rust core. The vocabulary is in [GLOSSARY.md](GLOSSARY.md), the behaviour in [docs/SPEC.md](docs/SPEC.md), and the decisions behind it in [docs/adr/](docs/adr/).
 
-MIT licensed.
+MIT licensed; see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -5,7 +5,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use chrono::{DateTime, Local};
+use jiff::civil::DateTime;
 use objc2_app_kit::NSWorkspace;
 use objc2_foundation::{NSString, NSURL};
 use serde::Serialize;
@@ -70,7 +70,7 @@ pub fn text_folder(settings: &Settings) -> io::Result<PathBuf> {
 /// to the Reader App.
 fn open(text: &str, settings: &Settings) -> io::Result<()> {
     let folder = text_folder(settings)?;
-    let file = write(&folder, text, Local::now())?;
+    let file = write(&folder, text, jiff::Zoned::now().datetime())?;
     let mut command = Command::new("/usr/bin/open");
     if let Some(reader) = &settings.reader_app {
         command.arg("-a").arg(reader);
@@ -83,8 +83,8 @@ fn open(text: &str, settings: &Settings) -> io::Result<()> {
 }
 
 /// A new file named after the time, never replacing one a Reader App may still show.
-fn write(folder: &Path, text: &str, now: DateTime<Local>) -> io::Result<PathBuf> {
-    let name = now.format("Xtractor %Y-%m-%d %H.%M.%S").to_string();
+fn write(folder: &Path, text: &str, now: DateTime) -> io::Result<PathBuf> {
+    let name = now.strftime("Xtractor %Y-%m-%d %H.%M.%S").to_string();
     for copy in 1.. {
         let path = folder.join(if copy == 1 {
             format!("{name}.txt")
@@ -134,7 +134,6 @@ fn default_reader() -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
 
     fn folder(name: &str) -> PathBuf {
         let folder = std::env::temp_dir().join(format!("xtractor-test-{name}-{}", std::process::id()));
@@ -145,7 +144,7 @@ mod tests {
     #[test]
     fn writes_the_text_to_a_file_named_after_the_time() {
         let folder = folder("named");
-        let now = Local.with_ymd_and_hms(2026, 12, 12, 9, 5, 31).unwrap();
+        let now = jiff::civil::date(2026, 12, 12).at(9, 5, 31, 0);
         let path = write(&folder, "one\ntwo", now).unwrap();
         assert_eq!(path.file_name().unwrap(), "Xtractor 2026-12-12 09.05.31.txt");
         assert_eq!(fs::read_to_string(&path).unwrap(), "one\ntwo");
@@ -155,7 +154,7 @@ mod tests {
     #[test]
     fn two_captures_in_one_second_get_two_files() {
         let folder = folder("twice");
-        let now = Local.with_ymd_and_hms(2026, 12, 12, 9, 5, 31).unwrap();
+        let now = jiff::civil::date(2026, 12, 12).at(9, 5, 31, 0);
         let first = write(&folder, "first", now).unwrap();
         let second = write(&folder, "second", now).unwrap();
         assert_ne!(first, second);

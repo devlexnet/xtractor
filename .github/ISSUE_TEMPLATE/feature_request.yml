@@ -1,0 +1,18 @@
+name: Idea
+description: Suggest something Xtractor should do.
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The situation and what gets in the way today, before any solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: markdown
+    attributes:
+      value: Some things are left out of Xtractor on purpose, such as a history of Captures or sending text anywhere. The list is under "Out of v1" in docs/SPEC.md.
