@@ -70,7 +70,7 @@ pub fn text_folder(settings: &Settings) -> io::Result<PathBuf> {
 /// to the Reader App.
 fn open(text: &str, settings: &Settings) -> io::Result<()> {
     let folder = text_folder(settings)?;
-    let file = write(&folder, text, jiff::Zoned::now().datetime())?;
+    let file = write(&folder, text, jiff::ZonedDateTime::now().datetime())?;
     let mut command = Command::new("/usr/bin/open");
     if let Some(reader) = &settings.reader_app {
         command.arg("-a").arg(reader);
