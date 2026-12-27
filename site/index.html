@@ -9,7 +9,10 @@
     <link rel="icon" href="images/favicon.png" />
     <meta property="og:title" content="Xtractor: copy text you can't select" />
     <meta property="og:description" content="Press a Hotkey, drag across any text on screen, and it is on your clipboard. Read on your Mac, never sent anywhere." />
-    <meta property="og:image" content="https://devlexnet.github.io/xtractor/images/icon.png" />
+    <meta property="og:image" content="https://devlexnet.github.io/xtractor/images/social-preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta name="twitter:card" content="summary_large_image" />
     <style>
       /* The app's own layout: a column in the icon's colours, and a plain surface beside it. */
       :root {
@@ -89,6 +92,8 @@
 
       .window { margin: 28px 0 0; }
       .window img { display: block; width: 540px; max-width: 100%; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px var(--line), 0 18px 44px rgb(20 16 60 / 0.22); }
+      .shot { margin: 24px 0 0; }
+      .shot img { display: block; width: 100%; max-width: 704px; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
 
       /* The demo: a picture of an error message. Its words can't be selected, only marked. */
       .stage {
@@ -197,9 +202,11 @@
       <p>Press anywhere to copy text from the screen.</p>
       <nav aria-label="Page">
         <a href="https://github.com/devlexnet/xtractor">GitHub</a>
+        <a href="#code">Code</a>
         <a href="#settings">Settings</a>
         <a href="#private">Privacy</a>
         <a href="#install">Install</a>
+        <a href="https://github.com/devlexnet/xtractor/blob/main/docs/architecture.md">How it works</a>
       </nav>
     </aside>
 
@@ -243,6 +250,15 @@
             <li><h3>Paste</h3>The text is plain, with its line breaks as they were on screen.</li>
           </ol>
           <p class="small">About a fifth of a second passes between letting go and "Copied": 220 ms in our test on an Apple Silicon Mac.</p>
+        </section>
+
+        <section id="code">
+          <h2>Code keeps its shape</h2>
+          <p>Where the text is monospaced, as code and terminal output are, Xtractor puts the indentation back, which macOS's text recognition leaves out. Ordinary text is never given made-up spaces, not even a centred heading.</p>
+          <figure class="shot">
+            <img src="images/code.png" width="2200" height="880" loading="lazy" alt="A Screenshot of three lines of Rust, and below it the same code as it lands on the clipboard, with its indentation." />
+          </figure>
+          <p class="small">What the engine still gets wrong shows here too: a space before the brackets in <code>main ()</code>. Check IDs and hashes, where 0 and O look alike.</p>
         </section>
 
         <section id="settings">
