@@ -82,5 +82,6 @@ The first slice was a bare bundled app that proved the whole path (Hotkey, syste
 
 ## Open items
 
-- [ ] **Release**: the install script, the Release workflow and `make release` are ready ([RELEASING.md](RELEASING.md)), but nothing is published. The command needs a public repository, GitHub Pages and a first release with `Xtractor.zip`. Until then the update check gets no answer. A notarized DMG, for people who download in a browser, is not built.
+- [x] **Release**: 0.1.0 is published (2026-12-31), signed and notarized; the install command and the update check work. A notarized DMG, for people who download in a browser, is not built.
+- [ ] **Symbols** (next patch or minor version): Capturing the Hotkey as shown on the website, ⌃⌥W, gives `^IW`: the engine reads ⌃ as `^` and drops or misreads ⌥ as `I`. Key symbols (⌘ ⌥ ⌃ ⇧ ⏎ ⌫ ⎋) and other common symbols should come out as on screen, with a fixture and a test for each.
 - [ ] **Windows and Linux**: capture, the Extraction engine (Linux needs a bundled one) and the default Hotkey scheme (Ctrl+Alt acts as AltGr on European layouts) are decided in their own phases.
