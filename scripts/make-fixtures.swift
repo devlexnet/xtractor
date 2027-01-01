@@ -95,3 +95,27 @@ func hotkey(caps: Bool, to path: String) throws {
 }
 try hotkey(caps: false, to: dir + "hotkey-pill.png")
 try hotkey(caps: true, to: dir + "hotkey-caps.png")
+
+/// A line as a terminal such as Ghostty draws it, at two pixels a point: each character in a cell of
+/// its own, all equally wide, in JetBrains Mono, whose key symbols fill their cells and so touch.
+func terminal(_ text: String, points: CGFloat, dark: Bool = true, bold: Bool = false, to path: String) throws {
+  let file = URL(fileURLWithPath: "src-tauri/src/extraction/fonts/JetBrainsMono-\(bold ? "Bold" : "Regular").ttf")
+  let descriptor = (CTFontManagerCreateFontDescriptorsFromURL(file as CFURL) as! [CTFontDescriptor])[0]
+  let px = points * 2, font = CTFontCreateWithFontDescriptor(descriptor, px, nil)
+  let units = Array(text.utf16)
+  var glyphs = [CGGlyph](repeating: 0, count: units.count)
+  guard CTFontGetGlyphsForCharacters(font, units, &glyphs, units.count) else { fatalError("the font lacks a sign in \(text)") }
+  let cell = (px * 0.6).rounded()
+  let w = Int(cell) * (units.count + 2), h = Int(px * 2.2)
+  let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+  context.setFillColor(CGColor(gray: dark ? 0.15 : 1, alpha: 1))
+  context.fill(CGRect(x: 0, y: 0, width: w, height: h))
+  context.setFillColor(CGColor(gray: dark ? 0.87 : 0.1, alpha: 1))
+  let places = units.indices.map { CGPoint(x: cell * CGFloat($0 + 1), y: (px * 0.8).rounded()) }
+  CTFontDrawGlyphs(font, glyphs, places, units.count, context)
+  try NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
+}
+try terminal("⌃⌥W   ⌘⇧P   ⌘⏎   ⌥⌫   ⎋", points: 15, to: dir + "terminal-keys.png")
+try terminal("⌃⌥W   ⌘⇧P   ⌘⏎   ⌥⌫   ⎋", points: 13, dark: false, bold: true, to: dir + "terminal-keys-light.png")
+try terminal("use ⌥⌫ to delete a word", points: 15, to: dir + "terminal-sentence.png")
+try terminal("if (a != b && c <= d) { x += 1; }", points: 15, to: dir + "terminal-code.png")

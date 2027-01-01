@@ -13,7 +13,17 @@ This is the one place where Extracted Text holds characters the engine did not s
 
 When no symbol is found the engine reads the same picture as before, and its text is not touched.
 
-The symbols are drawn when the engine is warmed up, not shipped, because the shapes are Apple's.
+Apple's symbols are drawn when the engine is warmed up, not shipped, because the shapes are Apple's.
+
+### In a terminal
+
+Terminals and code editors often draw the symbols in a font of their own, and give every character a cell which the symbols fill, so they touch. Ghostty takes them from JetBrains Mono, which it carries, where the Mac's own fonts would not do: ⌫ is a filled block there, and reaches into the cell before it. The first version of this, which knew only the Mac's fonts, read `⌃⌥W ⌘⇧P ⌘⏎ ⌥⌫ ⎋` as `^TW ⌘⇧P 1x ⎋`.
+
+- The symbols of JetBrains Mono, regular and bold, are compared with too, but only for what was not recognised as one of the Mac's. Its ordinary signs are kept out of the first comparison, where they made ⌘ in small type unclear.
+- A shape too wide for one sign is divided into cells of every likely width, and taken apart where a key symbol then comes out clearly. Pairs that reach into each other are also drawn as pairs to compare with.
+- In that hand ← ↓ ✓ ≠ and ⌃ are plain shapes that parts of letters can look like. They count on a line with a key symbol, and otherwise only when nearly the same.
+
+The font is shipped in the app, cut down to the signs compared with (two files of 18 KB), because a Mac need not have it. It is under the SIL Open Font License, which the app carries.
 
 ## Measurements
 
@@ -22,11 +32,13 @@ Taken 2027-01-01 on macOS 26.6, Apple Silicon, on generated Screenshots of 9 to 
 - **Vision**: in 912 Screenshots read in nine ways (language correction, custom words, one fixed language, the fast level, an older revision, enlarged), ⌘ ⌥ ⌃ ⇧ ⏎ ⌫ ⎋ came out in none, not even as a lower candidate. With language correction off there is only one candidate.
 - **Symbols**: of 1,120 Screenshots of key combinations and sentences with the symbols below, 1,085 came out right, spaces included, against none before. Most of the rest are 12 px type.
 - **Ordinary text**: of 5,227 Screenshots without these symbols (Latin, Greek, Cyrillic, Chinese, Japanese, Korean and Arabic writing, code, mathematics, arrows and noise), one came out differently: a row of signs such as ★ and ■, wrong before as well. The limits in step 2 were set with the help of these Screenshots, so expect a little worse elsewhere.
+- **In a terminal**: on 144 generated Screenshots of key combinations in JetBrains Mono, 13 to 19 pt on a Retina display, made after the work was done, 136 came out right, against 14 with the Mac's fonts alone. Of the 596 it was worked out on, 548 did, against 104; most of the rest are ⌃ alone, a comma or full stop after ⌘, and ⌥⎋. Adding this changed 1 of 4,831 Screenshots of ordinary text and code, which was wrong before as well, and 5 of 2,352 with symbols in the Mac's fonts, 4 of them to right. It was tested on drawings of a terminal's text, not on captures of one. It takes about 2 ms more for a line or two, 15 to 20 ms for a window, and 0.2 s at launch.
 - **Cost**: 3 to 4 ms for a paragraph and 20 to 25 ms for a whole window (1.1 to 1.4 million pixels), 10 MB of memory, and 1.2 s in the background at launch.
 
 ## Considered Options
 
 - **Choosing among the engine's own candidates**: would never invent anything, but the symbols are not among them.
+- **Only the fonts on the Mac**: nothing to ship, but Ghostty's font is inside Ghostty.
 - **Turning `^I` into `⌃⌥` in the text**: real text has `^` and `I` too, and the misreadings differ with size and font.
 
 ## Consequences
@@ -35,5 +47,6 @@ Taken 2027-01-01 on macOS 26.6, Apple Silicon, on generated Screenshots of 9 to 
 - ⌃ alone with a letter stays `^`, as in `^C`: the two have the same shape.
 - ↑ is left to the engine, which misreads it, because it is too close to the Chinese 个. So is ±, which small type makes a +.
 - A tick drawn as an icon comes out as ✓.
+- Symbols in other fonts that draw them their own way may not be found.
 - Symbols in type smaller than about 12 px, in very large type, or on a photo are often not found, and are then read as before.
 - Windows and Linux need the same for their own key signs only if their engines lack them.

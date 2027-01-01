@@ -84,5 +84,5 @@ The first slice was a bare bundled app that proved the whole path (Hotkey, syste
 ## Open items
 
 - [x] **Release**: 0.1.0 is published (2026-12-31), signed and notarized; the install command and the update check work. A notarized DMG, for people who download in a browser, is not built.
-- [x] **Symbols**: key symbols and a few other common ones come out as on screen ([ADR 0005](adr/0005-key-symbols-by-shape.md)), with a fixture and a test for each. Not solved: ⌃ alone with a letter, ↑ and ±.
+- [x] **Symbols**: key symbols and a few other common ones come out as on screen ([ADR 0005](adr/0005-key-symbols-by-shape.md)), with a fixture and a test for each. Not solved: ⌃ alone with a letter, ↑ and ±, and fonts with key symbols of their own other than JetBrains Mono.
 - [ ] **Windows and Linux**: capture, the Extraction engine (Linux needs a bundled one) and the default Hotkey scheme (Ctrl+Alt acts as AltGr on European layouts) are decided in their own phases.

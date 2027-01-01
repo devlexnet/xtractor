@@ -198,6 +198,28 @@ fn reads_a_key_symbol_in_a_sentence() {
     matches("symbol-sentence.png", "Press ⌘K to search.", 1.0);
 }
 
+/// Key symbols as a terminal shows them, in a font with symbols of its own, and touching: they came
+/// out as `^TW HTP 1x ⎋`.
+#[test]
+fn reads_key_symbols_in_a_terminal() {
+    matches("terminal-keys.png", "⌃⌥W ⌘⇧P ⌘⏎ ⌥⌫ ⎋", 1.0);
+}
+
+#[test]
+fn reads_key_symbols_in_a_light_terminal() {
+    matches("terminal-keys-light.png", "⌃⌥W ⌘⇧P ⌘⏎ ⌥⌫ ⎋", 1.0);
+}
+
+#[test]
+fn reads_key_symbols_in_a_sentence_in_a_terminal() {
+    matches("terminal-sentence.png", "use ⌥⌫ to delete a word", 1.0);
+}
+
+#[test]
+fn code_in_a_terminal_stays_as_it_is() {
+    matches("terminal-code.png", "if (a != b && c <= d) { x += 1; }", 1.0);
+}
+
 /// Ordinary signs shaped like key symbols stay as they are. `-m` is much like ⇥.
 #[test]
 fn signs_like_key_symbols_stay_as_they_are() {

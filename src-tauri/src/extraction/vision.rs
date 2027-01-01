@@ -9,9 +9,9 @@ use objc2::runtime::{AnyObject, NSObjectProtocol};
 use objc2::AnyThread;
 use objc2_app_kit::{
     NSAffineTransformNSAppKitAdditions, NSBitmapImageRep, NSColor, NSDeviceRGBColorSpace, NSFont, NSFontAttributeName,
-    NSFontDescriptorSystemDesignRounded, NSFontWeight, NSFontWeightBold, NSFontWeightMedium, NSFontWeightRegular,
-    NSFontWeightSemibold, NSForegroundColorAttributeName, NSGraphicsContext, NSImageInterpolation, NSRectFill,
-    NSStringDrawing,
+    NSFontDescriptor, NSFontDescriptorSystemDesignRounded, NSFontWeight, NSFontWeightBold, NSFontWeightMedium,
+    NSFontWeightRegular, NSFontWeightSemibold, NSForegroundColorAttributeName, NSGraphicsContext, NSImageInterpolation,
+    NSRectFill, NSStringDrawing,
 };
 use objc2_foundation::{NSAffineTransform, NSArray, NSData, NSDictionary, NSPoint, NSRange, NSRect, NSSize, NSString};
 use objc2_vision::{
@@ -20,7 +20,7 @@ use objc2_vision::{
 
 use super::layout::Fragment;
 use super::monospace::{self, Ink};
-use super::symbols::{self, Looks, Picture, Place, Symbol, Word};
+use super::symbols::{self, Hand, Looks, Picture, Place, Symbol, Word};
 
 /// What the engine found in a Screenshot.
 pub struct Found {
@@ -243,7 +243,9 @@ fn looks() -> &'static Looks {
     LOOKS.get_or_init(|| {
         let mut looks = Looks::default();
         for size in [12.0, 14.0, 17.0, 22.0, 30.0, 60.0] {
-            for font in fonts(size) {
+            let mac = fonts(size).into_iter().map(|font| (Hand::Mac, font));
+            let terminal = terminal_fonts(size).into_iter().map(|font| (Hand::Terminal, font));
+            for (hand, font) in mac.chain(terminal) {
                 // Small type looks different from one half pixel to the next.
                 let shifts: &[(f64, f64)] = if size < 20.0 {
                     &[(0.0, 0.0), (0.5, 0.0), (0.0, 0.5), (0.5, 0.5)]
@@ -251,13 +253,16 @@ fn looks() -> &'static Looks {
                     &[(0.0, 0.0)]
                 };
                 for shift in shifts {
-                    draw_looks(&mut looks, symbols::SYMBOLS, &font, *shift);
+                    draw_looks(&mut looks, hand, symbols::SYMBOLS, &font, *shift);
                 }
-                draw_looks(&mut looks, symbols::SIGNS, &font, (0.0, 0.0));
+                draw_looks(&mut looks, hand, symbols::SIGNS, &font, (0.0, 0.0));
+                if hand == Hand::Terminal {
+                    draw_overlaps(&mut looks, &font);
+                }
             }
             for name in ["PingFangSC-Regular", "HiraginoSans-W3", "AppleSDGothicNeo-Regular"] {
                 if let Some(font) = NSFont::fontWithName_size(&NSString::from_str(name), size) {
-                    draw_looks(&mut looks, symbols::EAST_ASIAN_SIGNS, &font, (0.0, 0.0));
+                    draw_looks(&mut looks, Hand::Mac, symbols::EAST_ASIAN_SIGNS, &font, (0.0, 0.0));
                 }
             }
         }
@@ -298,8 +303,33 @@ fn fonts(size: f64) -> Vec<Retained<NSFont>> {
     fonts
 }
 
+/// JetBrains Mono, which Ghostty carries and takes symbols from whatever font is chosen, and which
+/// many editors are set in. It draws the key symbols its own way, and a Mac need not have it, so the
+/// signs compared with are shipped (ADR 0005).
+fn terminal_fonts(size: f64) -> Vec<Retained<NSFont>> {
+    #[link(name = "CoreText", kind = "framework")]
+    extern "C" {
+        /// The font in the data, or null. The caller owns it.
+        fn CTFontManagerCreateFontDescriptorFromData(data: *const NSData) -> *mut NSFontDescriptor;
+    }
+    let files: [&[u8]; 2] = [
+        include_bytes!("fonts/JetBrainsMono-Regular.ttf"),
+        include_bytes!("fonts/JetBrainsMono-Bold.ttf"),
+    ];
+    files
+        .into_iter()
+        .filter_map(|file| {
+            let data = NSData::with_bytes(file);
+            // SAFETY: NSData is CFData and NSFontDescriptor is CTFontDescriptor under other names, and
+            // what a function with Create in its name returns is ours to release.
+            let descriptor = unsafe { Retained::from_raw(CTFontManagerCreateFontDescriptorFromData(&*data)) }?;
+            NSFont::fontWithDescriptor_size(&descriptor, size)
+        })
+        .collect()
+}
+
 /// Draws signs on a sheet, each in a square of its own, and keeps how they look.
-fn draw_looks(looks: &mut Looks, signs: &str, font: &NSFont, shift: (f64, f64)) {
+fn draw_looks(looks: &mut Looks, hand: Hand, signs: &str, font: &NSFont, shift: (f64, f64)) {
     const ACROSS: usize = 16;
     let side = (font.pointSize() * 2.4).ceil() as usize;
     let signs: Vec<char> = signs.chars().filter(|sign| *sign != ' ').collect();
@@ -328,6 +358,7 @@ fn draw_looks(looks: &mut Looks, signs: &str, font: &NSFont, shift: (f64, f64)) 
     for (at, sign) in signs.iter().enumerate() {
         let (left, top) = (at % ACROSS * side, at / ACROSS * side);
         looks.add(
+            hand,
             *sign,
             &pixels,
             Place {
@@ -337,6 +368,56 @@ fn draw_looks(looks: &mut Looks, signs: &str, font: &NSFont, shift: (f64, f64)) 
                 bottom: top + side,
             },
         );
+    }
+}
+
+/// Symbols whose drawing reaches out of their cell, each after every key it may follow, and keeps how
+/// each of the two cells looks.
+fn draw_overlaps(looks: &mut Looks, font: &NSFont) {
+    let attributes = attributes(font, &NSColor::blackColor());
+    // SAFETY: the attributes are a font and a colour under their own names.
+    let advance = unsafe { NSString::from_str("M").sizeWithAttributes(Some(&attributes)) }.width;
+    let side = (font.pointSize() * 2.4).ceil() as usize;
+    // A terminal's cells are whole pixels, rounded either way.
+    let cells = advance.floor() as usize..=advance.ceil() as usize;
+    for (cell, first) in cells.flat_map(|cell| "⌘⌥⌃⇧⌫".chars().map(move |first| (cell, first))) {
+        for second in "⌫⌦⎋⏎↩⇥".chars() {
+            let Some(sheet) = blank(4 * cell as isize, side as isize) else {
+                return;
+            };
+            let drawn = draw_on(&sheet, || {
+                NSColor::whiteColor().setFill();
+                NSRectFill(NSRect::new(
+                    NSPoint::new(0.0, 0.0),
+                    NSSize::new(4.0 * cell as f64, side as f64),
+                ));
+                for (at, sign) in [first, second].into_iter().enumerate() {
+                    let point = NSPoint::new(((at + 1) * cell) as f64, (side / 4) as f64);
+                    // SAFETY: as above.
+                    unsafe {
+                        NSString::from_str(&sign.to_string()).drawAtPoint_withAttributes(point, Some(&attributes))
+                    };
+                }
+            });
+            let Some(pixels) = drawn.and_then(|()| pixels(&sheet)) else {
+                return;
+            };
+            let between = 2 * cell;
+            // The first alone in its cell, and the second too or with what it reaches out with.
+            for (sign, left, right) in [
+                (first, 0, between),
+                (second, between, between + cell),
+                (second, between, 4 * cell),
+            ] {
+                let place = Place {
+                    left,
+                    top: 0,
+                    right,
+                    bottom: side,
+                };
+                looks.add(Hand::Terminal, sign, &pixels, place);
+            }
+        }
     }
 }
 

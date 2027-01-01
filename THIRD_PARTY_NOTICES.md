@@ -1,6 +1,12 @@
 # Third-party notices
 
-Xtractor bundles no models, fonts or images made by others. Text is read by Apple's Vision framework, which is part of macOS and not shipped with Xtractor.
+Xtractor bundles no models or images made by others. Text is read by Apple's Vision framework, which is part of macOS and not shipped with Xtractor.
+
+## JetBrains Mono
+
+Xtractor carries a part of the font [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) 2.304, regular and bold, to recognise key symbols as terminals draw them. It is a modified version: cut down to the signs compared with, and to two weights.
+
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono). Licensed under the SIL Open Font License, Version 1.1: see [OFL.txt](src-tauri/src/extraction/fonts/OFL.txt), which the app holds as `Contents/Resources/JetBrainsMono-OFL.txt`.
 
 ## Rust and JavaScript dependencies
 

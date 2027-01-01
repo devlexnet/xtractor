@@ -1,10 +1,13 @@
 //! Key symbols (⌘ ⌥ ⇧ ⏎ …) and a few other signs the engine has no letters for. It never gives them,
 //! not even as an alternative, so they are recognised by their shape: each part of the Screenshot
 //! is compared with the symbols as this Mac's fonts draw them, and is taken for one only when it is
-//! clearly closer to it than to any ordinary sign (ADR 0005).
+//! clearly closer to it than to any ordinary sign (ADR 0005). Terminals draw them in a font of their
+//! own, and so close that they touch, so those are compared with that font and taken apart first.
 //!
 //! The engine then reads a picture with a plain letter standing in for each symbol, which keeps the
 //! rest of the line readable, and the symbols are put back where the letters came out.
+
+use std::collections::HashMap;
 
 use super::layout::Fragment;
 
@@ -21,6 +24,10 @@ pub const SIGNS: &str =
 /// The same, from East Asian writing.
 pub const EAST_ASIAN_SIGNS: &str =
     "个人入八仑合含令小士土卜十千口日目田国回不木本米大太天丁下上工王干于午牛生主玉亡企介会今金全余舍个术ㅅㅈㅊ스소トくへ";
+
+/// Those that show by themselves that keys are written. The others are plain shapes: as a terminal
+/// draws them they are taken for symbols only on a line with one of these.
+const KEYS: &str = "⌘⌥⇧⇪⏎↩⌫⌦⎋⇥";
 
 /// The letter that stands in for a symbol, and what the engine may make of it.
 pub const STAND_IN: &str = "D";
@@ -57,6 +64,9 @@ const NO_SPACE: f64 = 0.24;
 const SPACE: f64 = 0.30;
 /// The same between two symbols, as keys are often spaced out a little.
 const SPACE_BETWEEN_KEYS: f64 = 0.40;
+
+/// The same where every character has a cell.
+const NO_SPACE_IN_CELLS: (f64, f64) = (0.50, 0.60);
 
 /// A picture as rows of red, green and blue.
 pub struct Picture {
@@ -125,9 +135,24 @@ struct Look {
     ratio: f32,
 }
 
-/// The signs to compare with, as drawn by this Mac's fonts.
+/// Whose drawing of a sign it is.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Hand {
+    /// One of this Mac's own fonts.
+    Mac,
+    /// A terminal's font, which draws the symbols its own way.
+    Terminal,
+}
+
+/// The signs to compare with, as the fonts draw them.
 #[derive(Default)]
 pub struct Looks {
+    mac: Drawn,
+    terminal: Drawn,
+}
+
+#[derive(Default)]
+struct Drawn {
     symbols: Vec<(char, Look)>,
     signs: Vec<(char, Look)>,
 }
@@ -177,7 +202,7 @@ pub struct Word {
 
 impl Looks {
     /// Adds a sign drawn in black on white in its own part of a picture.
-    pub fn add(&mut self, sign: char, sheet: &Picture, cell: Place) {
+    pub fn add(&mut self, hand: Hand, sign: char, sheet: &Picture, cell: Place) {
         let white = [255; 3];
         let mut inked: Option<Place> = None;
         for y in cell.top..cell.bottom {
@@ -196,10 +221,14 @@ impl Looks {
         let Some(look) = inked.and_then(|place| Look::of(sheet, place, white)) else {
             return;
         };
+        let drawn = match hand {
+            Hand::Mac => &mut self.mac,
+            Hand::Terminal => &mut self.terminal,
+        };
         let known = if SYMBOLS.contains(sign) {
-            &mut self.symbols
+            &mut drawn.symbols
         } else {
-            &mut self.signs
+            &mut drawn.signs
         };
         // Many fonts borrow a sign they lack from the same other font.
         if !known.iter().any(|(other, drawn)| *other == sign && *drawn == look) {
@@ -292,53 +321,106 @@ impl Look {
     }
 }
 
+/// What a shape was told to be.
+#[derive(Clone, Copy)]
+struct Told {
+    sign: char,
+    alike: f32,
+    hand: Hand,
+}
+
+/// A symbol told, and where.
+struct Found {
+    told: Told,
+    part: Part,
+    ground: [u8; 3],
+}
+
 /// The symbols in a picture, from left to right.
 pub fn find(picture: &Picture, looks: &Looks) -> Vec<Symbol> {
     let grounds = grounds(picture);
-    let parts = joined(split(parts(picture, &grounds), picture, &grounds), picture);
-    let mut found: Vec<(char, Part, [u8; 3])> = Vec::new();
-    for part in &parts {
-        let ground = colour_round(picture, &grounds, part);
-        if let Some(sign) = recognised(picture, part.place, ground, looks) {
-            found.push((sign, *part, ground));
-        } else if let Some(bar) = parts.iter().find(|bar| is_bar_of(bar, part)) {
+    let whole = joined(split(parts(picture, &grounds), picture, &grounds), picture);
+    let mut found: Vec<Found> = Vec::new();
+    let mut parts = Vec::with_capacity(whole.len());
+    let mut rest = Vec::new();
+    for part in whole {
+        let ground = colour_round(picture, &grounds, &part);
+        if let Some(told) = recognised(picture, part.place, ground, looks) {
+            found.push(Found { told, part, ground });
+        } else if let Some(cells) = cut(picture, part.place, ground, looks) {
+            for (place, told) in cells {
+                let part = Part { place, ..part };
+                parts.push(part);
+                found.extend(told.map(|told| Found { told, part, ground }));
+            }
+            continue;
+        } else {
+            rest.push((part, ground));
+        }
+        parts.push(part);
+    }
+    for (part, ground) in &rest {
+        let ground = *ground;
+        if let Some(bar) = parts.iter().find(|bar| is_bar_of(bar, part)) {
             // In large type the bar of ⇥ stands clear of its arrow.
             let place = part.place.with(&bar.place);
-            let arrow = Look::of(picture, part.place, ground).and_then(|look| look.nearest(looks.signs.iter()));
-            if arrow.is_some_and(|(sign, _)| sign == '→') && recognised(picture, place, ground, looks) == Some('⇥')
-            {
-                found.push(('⇥', Part { place, ..*part }, ground));
+            let arrow = Look::of(picture, part.place, ground).and_then(|look| look.nearest(looks.mac.signs.iter()));
+            let tab = recognised(picture, place, ground, looks).filter(|told| told.sign == '⇥');
+            if let Some(told) = tab.filter(|_| arrow.is_some_and(|(sign, _)| sign == '→')) {
+                let part = Part { place, ..*part };
+                found.push(Found { told, part, ground });
             }
         }
     }
-    found.sort_by_key(|(_, part, _)| part.place.left);
+    found.sort_by_key(|found| found.part.place.left);
+    let keys: Vec<Place> = found
+        .iter()
+        .filter(|found| KEYS.contains(found.told.sign))
+        .map(|found| found.part.place)
+        .collect();
+    found.retain(|Found { told, part, .. }| {
+        told.hand == Hand::Mac
+            || KEYS.contains(told.sign)
+            || told.alike > NEARLY_THE_SAME
+            || keys.iter().any(|key| key.beside(&part.place))
+    });
     let modifiers: Vec<Place> = found
         .iter()
-        .filter(|(sign, ..)| "⌘⌥⇧".contains(*sign))
-        .map(|(_, part, _)| part.place)
+        .filter(|found| "⌘⌥⇧".contains(found.told.sign))
+        .map(|found| found.part.place)
         .collect();
-    found.retain(|(sign, part, _)| {
-        *sign != '⌃'
+    found.retain(|Found { told, part, .. }| {
+        told.sign != '⌃'
             || modifiers
                 .iter()
                 .any(|other| other.beside(&part.place) && other.gap(&part.place) < 3 * other.width())
     });
-    let places: Vec<Place> = found.iter().map(|(_, part, _)| part.place).collect();
-    found
-        .into_iter()
-        .map(|(sign, part, ground)| symbol(picture, &parts, &places, sign, &part, ground))
-        .collect()
+    found.iter().map(|one| symbol(picture, &parts, &found, one)).collect()
 }
 
 /// The symbol in a place, if one is there. ⌃ may still be a ^, which has the same shape.
-fn recognised(picture: &Picture, place: Place, ground: [u8; 3], looks: &Looks) -> Option<char> {
+fn recognised(picture: &Picture, place: Place, ground: [u8; 3], looks: &Looks) -> Option<Told> {
     let (width, height) = (place.width(), place.height());
     if width < SMALLEST || height < SMALLEST || width > 4 * height {
         return None;
     }
     let look = Look::of(picture, place, ground)?;
-    let (sign, alike) = look.nearest(looks.symbols.iter()).filter(|(_, alike)| *alike > ALIKE)?;
-    let others = looks.signs.iter().filter(|(other, _)| !(sign == '⌃' && *other == '^'));
+    // A terminal's signs are kept out of the first comparison: some are close to the Mac's symbols.
+    told(&look, Hand::Mac, &looks.mac.symbols, looks.mac.signs.iter()).or_else(|| {
+        let signs = looks.mac.signs.iter().chain(&looks.terminal.signs);
+        told(&look, Hand::Terminal, &looks.terminal.symbols, signs)
+    })
+}
+
+/// The symbol a look clearly is, rather than one of the signs.
+fn told<'a>(
+    look: &Look,
+    hand: Hand,
+    symbols: &[(char, Look)],
+    signs: impl Iterator<Item = &'a (char, Look)>,
+) -> Option<Told> {
+    let (sign, alike) = look.nearest(symbols.iter()).filter(|(_, alike)| *alike > ALIKE)?;
+    let others = signs.filter(|(other, _)| !(sign == '⌃' && *other == '^'));
     let lead = alike - look.nearest(others).map_or(0.0, |(_, alike)| alike);
     let clear = if sign == '⌃' {
         0.0
@@ -347,7 +429,112 @@ fn recognised(picture: &Picture, place: Place, ground: [u8; 3], looks: &Looks) -
     } else {
         CLEARLY
     };
-    (lead > clear).then_some(sign)
+    (lead > clear).then_some(Told { sign, alike, hand })
+}
+
+/// A piece of a shape that was cut, and the symbol in it if there is one.
+type Piece = (Place, Option<Told>);
+
+/// Takes apart signs that touch, where at least one is a symbol. A terminal gives every character a
+/// cell, all equally wide, and its symbols fill theirs, so `⌥⌫` is one shape. Cells of every
+/// likely width are laid over it, and those in which the symbols come out best are kept.
+fn cut(picture: &Picture, place: Place, ground: [u8; 3], looks: &Looks) -> Option<Vec<Piece>> {
+    /// The width of a cell as a part of the height of what is in it.
+    const NARROWEST: f32 = 0.55;
+    const WIDEST: f32 = 1.4;
+    /// Longer rows than this are not taken apart.
+    const MOST_CELLS: usize = 8;
+    /// How alike at least one of them must be to a key's symbol.
+    const SURE: f32 = 0.93;
+    /// Lower shapes than this are too small to tell once cut.
+    const LOWEST: usize = 9;
+    let (width, height) = (place.width(), place.height());
+    if looks.terminal.symbols.is_empty() || height < LOWEST || width * 10 <= height * 11 {
+        return None;
+    }
+    let mut pieces = HashMap::new();
+    let mut piece = |left: usize, right: usize| -> Option<Piece> {
+        *pieces.entry((left, right)).or_insert_with(|| {
+            let place = inked(picture, place, left, right, ground)?;
+            // Cells are a terminal's, whoever's hand the symbol looks most like.
+            let told = recognised(picture, place, ground, looks).map(|told| Told {
+                hand: Hand::Terminal,
+                ..told
+            });
+            Some((place, told))
+        })
+    };
+    let alike = |piece: &Option<Piece>| piece.and_then(|(_, told)| told).map_or(0.0, |told| told.alike);
+    let mut best: Option<(f32, Vec<Piece>)> = None;
+    let cells = (height as f32 * NARROWEST) as usize..=(height as f32 * WIDEST) as usize;
+    for cell in cells.filter(|cell| width > *cell && width <= cell * MOST_CELLS) {
+        // The first sign may begin a little inside its cell, and the last reach out of its own.
+        for (inside, out) in (0..=cell / 4).flat_map(|inside| [(inside, 0), (inside, cell * 2 / 5)]) {
+            let edges = cells_of(width, cell, inside, out);
+            // Most shapes are letters that touch, and are left at the first look.
+            if !edges.iter().any(|(left, right)| alike(&piece(*left, *right)) > 0.0) {
+                continue;
+            }
+            let mut row: Vec<Piece> = Vec::new();
+            for (left, right) in edges {
+                // Half a pixel more or less matters in small type.
+                let found = (left.saturating_sub(1)..=left + 1)
+                    .flat_map(|left| (right - 1..=(right + 1).min(width)).map(move |right| (left, right)))
+                    .filter(|(left, right)| left < right)
+                    .map(|(left, right)| piece(left, right))
+                    .filter(|piece| alike(piece) > 0.0)
+                    .max_by(|a, b| alike(a).total_cmp(&alike(b)))
+                    .unwrap_or_else(|| piece(left, right));
+                match (row.last_mut(), found) {
+                    // What the last sign reaches into the next cell with.
+                    (Some((before, _)), Some((after, None))) if right == width && (right - left) * 5 <= cell * 2 => {
+                        *before = before.with(&after);
+                    }
+                    _ => row.extend(found),
+                }
+            }
+            // A key must be among them: the plain signs may be parts of letters.
+            let sure = |(_, told): &Piece| told.is_some_and(|told| KEYS.contains(told.sign) && told.alike > SURE);
+            let score = row.iter().map(|piece| alike(&Some(*piece))).sum();
+            if row.iter().any(sure) && score > best.as_ref().map_or(0.0, |(score, _)| *score) {
+                best = Some((score, row));
+            }
+        }
+    }
+    best.map(|(_, row)| row)
+}
+
+/// The sides of each cell in a row of that width. The first begins `inside` columns before it, and the
+/// last takes in up to `out` columns past its own side.
+fn cells_of(width: usize, cell: usize, inside: usize, out: usize) -> Vec<(usize, usize)> {
+    let mut cells = Vec::new();
+    let (mut left, mut edge) = (0, cell - inside);
+    while left < width {
+        let right = if edge + out >= width { width } else { edge };
+        cells.push((left, right));
+        (left, edge) = (right, edge + cell);
+    }
+    cells
+}
+
+/// Where the ink is between two columns of a place.
+fn inked(picture: &Picture, place: Place, left: usize, right: usize, ground: [u8; 3]) -> Option<Place> {
+    let (left, right) = (place.left + left, place.left + right);
+    let mut found: Option<Place> = None;
+    for y in place.top..place.bottom {
+        for x in left..right {
+            if difference(picture.pixels[y * picture.width + x], ground) > CONTRAST {
+                let pixel = Place {
+                    left: x,
+                    top: y,
+                    right: x + 1,
+                    bottom: y + 1,
+                };
+                found = Some(found.map_or(pixel, |place| place.with(&pixel)));
+            }
+        }
+    }
+    found
 }
 
 /// Whether a part is a thin upright line just right of the other, and about as high.
@@ -362,14 +549,19 @@ fn is_bar_of(bar: &Part, part: &Part) -> bool {
 }
 
 /// A symbol with what its line says about it.
-fn symbol(picture: &Picture, parts: &[Part], symbols: &[Place], sign: char, part: &Part, ground: [u8; 3]) -> Symbol {
-    let place = part.place;
+fn symbol(picture: &Picture, parts: &[Part], found: &[Found], one: &Found) -> Symbol {
+    let (place, ground) = (one.part.place, one.ground);
+    let is_symbol = |place: &Place| found.iter().any(|symbol| symbol.part.place.holds(place));
+    // A space in a terminal is a whole cell, and a sign may leave much of its own empty.
+    let line = found.iter().filter(|other| other.part.place.beside(&place));
+    let (terminal, mac): (Vec<_>, Vec<_>) = line.partition(|other| other.told.hand == Hand::Terminal);
+    let cells = !terminal.is_empty() && terminal.len() >= mac.len();
     let size = place.width().max(place.height());
     // The letters beside it say how high a capital is; symbols are often a little higher.
     let near: Vec<Place> = parts
         .iter()
         .map(|other| other.place)
-        .filter(|other| !symbols.iter().any(|symbol| symbol.holds(other)))
+        .filter(|other| !is_symbol(other))
         .filter(|other| other.beside(&place) && other.gap(&place) < 6 * size && other.height() < 3 * size)
         .collect();
     let top = near.iter().map(|other| other.top).min().unwrap_or(place.top);
@@ -381,14 +573,26 @@ fn symbol(picture: &Picture, parts: &[Part], symbols: &[Place], sign: char, part
         bottom: foot,
         ..place
     };
-    let capital = (foot - top) as f64;
+    let mut capital = foot - top;
+    if cells {
+        // Arrows are low, and may have no letter beside them.
+        let symbols = found
+            .iter()
+            .map(|other| other.part.place)
+            .filter(|other| other.beside(&place));
+        capital = symbols.map(|other| other.height()).fold(capital, usize::max);
+    }
     let gaps = |after: bool| {
         parts
             .iter()
             .map(|other| other.place)
             .filter(|other| other.beside(&line) && other.height() < 3 * size)
             .filter(|other| {
-                if after {
+                if cells {
+                    // Symbols may reach into each other's cells.
+                    let along = (other.left + other.right).cmp(&(place.left + place.right));
+                    !place.holds(other) && !other.holds(&place) && along.is_gt() == after
+                } else if after {
                     other.left >= place.right
                 } else {
                     other.right <= place.left
@@ -396,10 +600,13 @@ fn symbol(picture: &Picture, parts: &[Part], symbols: &[Place], sign: char, part
             })
             .min_by_key(|other| other.gap(&place))
             .map(|other| {
-                let key = symbols.iter().any(|symbol| symbol.holds(&other));
-                let space = if key { SPACE_BETWEEN_KEYS } else { SPACE };
-                match other.gap(&place) as f64 / capital {
-                    gap if gap <= NO_SPACE => Space::No,
+                let (no_space, space) = match is_symbol(&other) {
+                    _ if cells => NO_SPACE_IN_CELLS,
+                    true => (NO_SPACE, SPACE_BETWEEN_KEYS),
+                    false => (NO_SPACE, SPACE),
+                };
+                match other.gap(&place) as f64 / capital as f64 {
+                    gap if gap <= no_space => Space::No,
                     gap if gap >= space => Space::Yes,
                     _ => Space::Unclear,
                 }
@@ -409,7 +616,7 @@ fn symbol(picture: &Picture, parts: &[Part], symbols: &[Place], sign: char, part
         .flat_map(|y| &picture.pixels[y * picture.width + place.left..y * picture.width + place.right])
         .max_by_key(|pixel| difference(**pixel, ground));
     Symbol {
-        sign,
+        sign: one.told.sign,
         place,
         top,
         foot,
@@ -677,10 +884,20 @@ fn stand_in(
     words.iter().filter(|word| over(word, symbol)).find_map(|word| {
         let along = (symbol.middle() - word.left) / (word.right - word.left).max(1.0) * word.count as f64 - 0.5;
         let off = |index: &usize| ((index - word.first) as f64 - along).abs();
+        let inside: Vec<&Symbol> = symbols.iter().filter(|symbol| over(word, symbol)).collect();
         // A word of nothing but symbols: whatever the engine read there stands in for them.
-        let all = symbols.iter().filter(|symbol| over(word, symbol)).count() == word.count;
-        (word.first..word.first + word.count)
-            .filter(|index| (all || STAND_INS_READ.contains(letters[*index])) && !taken(*index))
+        let all = inside.len() == word.count;
+        let likely: Vec<usize> = (word.first..word.first + word.count)
+            .filter(|index| all || STAND_INS_READ.contains(letters[*index]))
+            .collect();
+        // As many as there are symbols: then their order tells, and the word's sides may be off.
+        if likely.len() == inside.len() {
+            let at = inside.iter().position(|other| other.place == symbol.place)?;
+            return Some(likely[at]).filter(|index| !taken(*index));
+        }
+        likely
+            .into_iter()
+            .filter(|index| !taken(*index))
             .min_by(|a, b| off(a).total_cmp(&off(b)))
             .filter(|index| off(index) < 2.0)
     })
@@ -821,6 +1038,7 @@ mod tests {
             let mut sheet = blank(40, 40, WHITE);
             draw(&mut sheet, &shape, 10, 10, BLACK);
             looks.add(
+                Hand::Mac,
                 sign,
                 &sheet,
                 Place {
@@ -832,6 +1050,15 @@ mod tests {
             );
         }
         looks
+    }
+
+    /// The same as a terminal's font draws them.
+    fn terminal_looks() -> Looks {
+        let Looks { mac, .. } = looks();
+        Looks {
+            terminal: mac,
+            ..Looks::default()
+        }
     }
 
     fn signs(picture: &Picture) -> String {
@@ -882,6 +1109,26 @@ mod tests {
         draw(&mut picture, &CROSS, 97, 30, WHITE);
         draw(&mut picture, &CROSS, 20, 30, WHITE);
         assert_eq!(signs(&picture), "⌘⌘");
+    }
+
+    fn touching(signs: &[[&str; 10]]) -> String {
+        let mut picture = blank(160, 60, WHITE);
+        for (at, sign) in signs.iter().enumerate() {
+            draw(&mut picture, sign, 20 + 16 * at, 20, BLACK);
+        }
+        let found = find(&picture, &terminal_looks());
+        found.iter().map(|symbol| symbol.sign).collect()
+    }
+
+    #[test]
+    fn symbols_that_touch_in_a_terminal_are_taken_apart() {
+        assert_eq!(touching(&[CROSS, CROSS]), "⌘⌘");
+        assert_eq!(touching(&[CROSS, CORNER]), "⌘");
+    }
+
+    #[test]
+    fn letters_that_touch_are_left_alone() {
+        assert_eq!(touching(&[CAPITAL, CAPITAL, CORNER]), "");
     }
 
     #[test]
@@ -961,6 +1208,19 @@ mod tests {
             symbol('⎋', 10, Some(Space::No), None),
         ];
         assert_eq!(texts(&put_back(vec![read("DR", 0.0)], &keys)), ["⌥⎋"]);
+    }
+
+    /// The engine's sides of a word can be more than a letter off.
+    #[test]
+    fn symbols_keep_their_order_when_the_word_begins_too_early() {
+        let keys = [
+            symbol('⌘', 30, None, Some(Space::No)),
+            symbol('⇧', 40, Some(Space::No), Some(Space::No)),
+        ];
+        let (mut piece, mut words) = read("DDP", 0.0);
+        piece.width = 60.0;
+        words[0].right = 60.0;
+        assert_eq!(texts(&put_back(vec![(piece, words)], &keys)), ["⌘⇧P"]);
     }
 
     #[test]
