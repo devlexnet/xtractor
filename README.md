@@ -44,7 +44,7 @@ Each part of how text is read was measured on generated Screenshots before it wa
 - **Text at the edge of what you marked**: 60 of 72 Screenshots came out exactly right with a border added round the picture, against 50 without.
 - **Small type**, 8 to 13 px as on a display that is not Retina: 108 of 135 exactly right when small lines are read again at three times the size, against 94 read once.
 - **Key symbols**, such as ⌘ ⌥ ⇧ ⏎ ⌫ ⎋, which Apple Vision cannot read and Xtractor recognises by their shape: 1,085 of 1,120 Screenshots with them came out right, against none without this. Of 5,227 without them, one came out differently. See [ADR 0005](docs/adr/0005-key-symbols-by-shape.md).
-- **Speed**: in the measurement in [ADR 0004](docs/adr/0004-the-systems-own-crosshair.md), the text was on the clipboard 220 ms after letting go.
+- **Speed**: in the measurement in [ADR 0004](docs/adr/0004-the-systems-own-crosshair.md), the text was on the clipboard 220 ms after macOS handed over the Screenshot, in one Capture of two lines.
 
 Known weak spots: `⌃` alone with a letter comes out as `^`, `↑` and `±` are often misread, an opening brace alone on a line is often missed, a space may appear before brackets in code (`main ()`), and look-alike characters in random strings (`0O1lI`) can be misread, so check IDs and hashes. CI reads the Screenshots in [src-tauri/tests/fixtures](src-tauri/tests/fixtures) on macOS 15 and 26, and fails if any comes out worse than its floor.
 
