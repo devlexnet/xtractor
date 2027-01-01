@@ -83,11 +83,13 @@ sequenceDiagram
 ```mermaid
 flowchart LR
     shot["Screenshot"] --> border["Add a 16 px border<br/>of its own background"]
-    border --> read["Vision, accurate level<br/>language correction off"]
+    border --> symbols["symbols.rs<br/>A letter drawn over<br/>each key symbol"]
+    symbols --> read["Vision, accurate level<br/>language correction off"]
     read --> small{"Lines under<br/>13 px high?"}
     small -->|yes| again["Read those again<br/>at 3× the size"]
-    small -->|no| lines
-    again --> lines["layout.rs<br/>pieces back into lines,<br/>top to bottom"]
+    small -->|no| back
+    again --> back["symbols.rs<br/>The symbols put back"]
+    back --> lines["layout.rs<br/>pieces back into lines,<br/>top to bottom"]
     lines --> mono{"monospace.rs<br/>Does a grid of equal<br/>cells fit the ink?"}
     mono -->|yes| indent["Put the indentation back"]
     mono -->|no| text["Extracted Text"]
@@ -95,6 +97,7 @@ flowchart LR
 ```
 
 - Vision gives pieces of text with their places, not always from the top down, and sometimes two pieces for one line. `layout.rs` puts them back as they looked.
+- Vision has no letters for key symbols such as ⌘ and ⌥. `symbols.rs` recognises them by their shape, and Vision reads a picture with a plain letter in their place ([ADR 0005](adr/0005-key-symbols-by-shape.md)). Without symbols it reads the picture as it is.
 - Vision gives no indentation. It is put back only where the text is monospaced, as code is, because elsewhere the spaces would be a guess. Text counts as monospaced when a grid of equal cells can be laid over the line so that it meets almost no ink.
 - Each step was measured before it was kept; the numbers are in [ADR 0002](adr/0002-operating-systems-own-extraction-engine.md).
 

@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- **Key symbols** come out as on screen: ⌃⌥W was read as `^IW`. Xtractor now reads ⌘ ⌥ ⇧ ⏎ ↩ ⌫ ⌦ ⎋ ⇥ ⇪, ⌃ beside another modifier key, and ← ↓ ✓ ≠. A lone ⌃ with a letter still comes out as `^`.
+
 ## [0.1.0] - 2026-12-31
 
 First public release, for macOS 14 or later on Apple Silicon.

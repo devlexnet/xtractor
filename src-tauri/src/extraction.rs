@@ -3,6 +3,7 @@
 
 mod layout;
 mod monospace;
+mod symbols;
 #[cfg(target_os = "macos")]
 mod vision;
 
