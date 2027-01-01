@@ -19,6 +19,7 @@ use objc2_vision::{
 };
 
 use super::layout::Fragment;
+use super::lone;
 use super::monospace::{self, Ink};
 use super::symbols::{self, Hand, Looks, Picture, Place, Symbol, Word};
 
@@ -87,7 +88,10 @@ pub fn read(image: &[u8]) -> Result<Found, String> {
         let ink = (fragments.len() > 1).then(|| ink(&canvas)).flatten();
         let cell = ink.and_then(|ink| {
             let cell = monospace::character_width(&ink, &fragments)?;
+            let ink_on_ground = ink.on_its_ground();
+            fragments.extend(lone_brackets(&ink_on_ground, &fragments, cell));
             monospace::tighten(&ink, &mut fragments, cell);
+            monospace::respace(&ink_on_ground, &mut fragments, cell);
             Some(cell)
         });
         Ok(Found { fragments, cell })
@@ -95,6 +99,91 @@ pub fn read(image: &[u8]) -> Result<Found, String> {
 }
 
 const UNPREPARED: &str = "the Screenshot could not be prepared for reading";
+
+/// The brackets alone on a line that the engine left out, read again in one picture: each on a line
+/// of its own, in black on white, after a word. Without them the rest still counts, so a reading that
+/// fails finds none.
+fn lone_brackets(ink: &Ink, fragments: &[Fragment], cell: f64) -> Vec<Fragment> {
+    /// The width of a character that reads well, and the most a piece is enlarged to reach it.
+    const WIDE: f64 = 18.0;
+    const MOST: f64 = 4.0;
+    /// The height of a line, in widths of a character.
+    const LINE: f64 = 3.6;
+    let places = lone::missed(ink, fragments, cell);
+    if places.is_empty() {
+        return Vec::new();
+    }
+    let times = (WIDE / cell).ceil().clamp(1.0, MOST);
+    let cell = cell * times;
+    let (border, line) = (BORDER as f64, cell * LINE);
+    let wide = cell * (lone::WORD.len() + 6) as f64 + 2.0 * border;
+    let high = line * places.len() as f64 + 2.0 * border;
+    let Some(sheet) = blank(wide.ceil() as isize, high.ceil() as isize) else {
+        return Vec::new();
+    };
+    let high = sheet.pixelsHigh() as f64;
+    // SAFETY: the weight is a constant of the system's.
+    let font = NSFont::monospacedSystemFontOfSize_weight(cell / 0.6, unsafe { NSFontWeightRegular });
+    let attributes = attributes(&font, &NSColor::blackColor());
+    let drawn = draw_on(&sheet, || {
+        NSColor::whiteColor().setFill();
+        NSRectFill(NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(wide.ceil(), high)));
+        for (at, place) in places.iter().enumerate() {
+            let middle = high - border - line * (at as f64 + 0.5);
+            let word = NSPoint::new(border, middle - cell * 0.6 + font.descender());
+            // SAFETY: the attributes are a font and a colour under their own names.
+            unsafe { NSString::from_str(lone::WORD).drawAtPoint_withAttributes(word, Some(&attributes)) };
+            if let Some(piece) = black_on_white(ink, *place) {
+                let size = NSSize::new(piece.pixelsWide() as f64 * times, piece.pixelsHigh() as f64 * times);
+                let left = border + cell * (lone::WORD.len() + 1) as f64;
+                piece.drawInRect(NSRect::new(NSPoint::new(left, middle - size.height / 2.0), size));
+            }
+        }
+    });
+    let Some(Ok(mut read)) = drawn.map(|()| self::fragments(&sheet, 1, &[])) else {
+        return Vec::new();
+    };
+    read.sort_by(|a, b| a.left.total_cmp(&b.left));
+    places
+        .iter()
+        .enumerate()
+        .filter_map(|(at, place)| {
+            let middle = border + line * (at as f64 + 0.5);
+            let text: Vec<&str> = read
+                .iter()
+                .filter(|piece| (piece.top + piece.height / 2.0 - middle).abs() < line / 2.0)
+                .map(|piece| piece.text.as_str())
+                .collect();
+            lone::bracket(ink, *place, &text.join(" "))
+        })
+        .collect()
+}
+
+/// The ink in a place in black on white, with a pixel of white round it.
+fn black_on_white(ink: &Ink, place: Place) -> Option<Retained<NSBitmapImageRep>> {
+    let (width, height) = (place.right - place.left, place.bottom - place.top);
+    let canvas = blank(width as isize + 2, height as isize + 2)?;
+    let (stride, data) = (canvas.bytesPerRow() as usize, canvas.bitmapData());
+    if data.is_null() {
+        return None;
+    }
+    // SAFETY: the canvas owns `stride` bytes to a row, four to a pixel, and outlives the slice.
+    let bytes = unsafe { std::slice::from_raw_parts_mut(data, stride * (height + 2)) };
+    bytes.fill(255);
+    let row = |y: usize| &ink.pixels[y * ink.width + place.left..y * ink.width + place.right];
+    let most = (place.top..place.bottom)
+        .flat_map(row)
+        .copied()
+        .max()
+        .unwrap_or_default()
+        .max(1);
+    for (y, out) in (place.top..place.bottom).zip(bytes.chunks_exact_mut(stride).skip(1)) {
+        for (pixel, out) in row(y).iter().zip(out.as_chunks_mut::<4>().0.iter_mut().skip(1)) {
+            out[..3].fill(255 - (u32::from(*pixel) * 255 / u32::from(most)) as u8);
+        }
+    }
+    Some(canvas)
+}
 
 /// Whether what was found is small type, or nothing at all, which small type can also come to.
 fn small(found: &[Fragment]) -> bool {

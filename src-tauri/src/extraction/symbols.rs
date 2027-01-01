@@ -85,15 +85,15 @@ pub struct Place {
 }
 
 impl Place {
-    fn width(&self) -> usize {
+    pub fn width(&self) -> usize {
         self.right - self.left
     }
 
-    fn height(&self) -> usize {
+    pub fn height(&self) -> usize {
         self.bottom - self.top
     }
 
-    fn with(&self, other: &Place) -> Place {
+    pub fn with(&self, other: &Place) -> Place {
         Place {
             left: self.left.min(other.left),
             top: self.top.min(other.top),
@@ -107,7 +107,7 @@ impl Place {
     }
 
     /// Whether the two share some height, as on one line.
-    fn beside(&self, other: &Place) -> bool {
+    pub fn beside(&self, other: &Place) -> bool {
         self.top < other.bottom && other.top < self.bottom
     }
 

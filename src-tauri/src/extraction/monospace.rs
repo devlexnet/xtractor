@@ -7,6 +7,7 @@
 //! of the lines alone don't tell: a centred heading over a line of text often looks like code.
 
 use super::layout::Fragment;
+use super::symbols::SYMBOLS;
 
 /// The most ink the grid may meet, as a part of the ink it would meet by chance. Of 972 generated
 /// Screenshots, code met under 0.2 nearly always and ordinary type 0.27 at the least.
@@ -21,6 +22,13 @@ const TELLING: usize = 3;
 /// How many pieces are looked at, spread over the Screenshot: more would not tell more, and would
 /// make a large Region slow.
 const LOOKED_AT: usize = 16;
+
+/// A cell wider than this part of its line's height is two cells: a character is about half as wide
+/// as its line is high.
+const WIDEST: f64 = 0.9;
+
+/// A pixel that differs more than this from its ground, all colours added up, is ink.
+pub const INKED: u16 = 60;
 
 /// How strongly each pixel differs from the background, row by row.
 pub struct Ink {
@@ -78,6 +86,110 @@ pub fn tighten(ink: &Ink, fragments: &mut [Fragment], cell: f64) {
         if let (Some(first), Some(last)) = (columns.iter().position(inked), columns.iter().rposition(inked)) {
             piece.left = (from + first) as f64;
             piece.width = (last + 1 - first) as f64;
+        }
+    }
+}
+
+/// Puts the spaces within each piece where its cells are empty. The engine adds some, as in
+/// `main ()`, and leaves some out. `ink` is as `on_its_ground` gives it, and the pieces are
+/// tightened.
+pub fn respace(ink: &Ink, fragments: &mut [Fragment], cell: f64) {
+    // Single letters with a space between each fit a grid of every other cell as well.
+    let mut heights: Vec<f64> = fragments.iter().map(|piece| piece.height).collect();
+    heights.sort_by(f64::total_cmp);
+    if heights
+        .get(heights.len() / 2)
+        .is_none_or(|height| cell > height * WIDEST)
+    {
+        return;
+    }
+    for piece in fragments {
+        if let Some(text) = respaced(ink, piece, cell) {
+            piece.text = text;
+        }
+    }
+}
+
+/// None unless there are as many cells with ink as signs, so that each sign has a cell of its own.
+fn respaced(ink: &Ink, piece: &Fragment, cell: f64) -> Option<String> {
+    let signs: Vec<char> = piece.text.chars().filter(|sign| !sign.is_whitespace()).collect();
+    // Key symbols reach into the cells beside theirs, and have had their spaces told already.
+    if signs.iter().any(|sign| SYMBOLS.contains(*sign)) {
+        return None;
+    }
+    let strip = line(ink, piece, cell);
+    let cells = |from: f64, cell: f64| ((piece.left + piece.width - from) / cell).ceil() as usize;
+    // The grid that meets the least ink. Over a long line a small error in the width adds up.
+    let met = |(from, cell): (f64, f64)| -> f64 {
+        (0..=cells(from, cell))
+            .map(|gap| strip.at(from + gap as f64 * cell))
+            .sum()
+    };
+    let (from, cell) = (-4..=4)
+        .map(|step| cell * (1.0 + 0.001 * f64::from(step)))
+        .flat_map(|cell| (0..25).map(move |step| (piece.left + cell * (0.2 - f64::from(step) / 25.0), cell)))
+        .min_by(|a, b| met(*a).total_cmp(&met(*b)))?;
+    let filled: Vec<bool> = (0..cells(from, cell))
+        .map(|place| {
+            // A wide letter may reach a little into the next cell.
+            let side =
+                |part: f64| ((from + (place as f64 + part) * cell).round().max(0.0) as usize).min(strip.columns.len());
+            strip.columns[side(0.15)..side(0.85)].iter().any(|ink| *ink > 0.0)
+        })
+        .collect();
+    if filled.iter().filter(|filled| **filled).count() != signs.len() {
+        return None;
+    }
+    let mut signs = signs.into_iter();
+    let mut text = String::new();
+    for filled in filled {
+        if filled {
+            text.extend(signs.next());
+        } else if !text.is_empty() && !text.ends_with(' ') {
+            text.push(' ');
+        }
+    }
+    Some(text.trim_end().to_string())
+}
+
+/// A piece's line without what reaches into it from the lines above and below.
+fn line(ink: &Ink, piece: &Fragment, cell: f64) -> Strip {
+    let (middle, half) = (piece.top + piece.height / 2.0, (piece.height / 2.0).min(cell * 0.85));
+    let rows = (middle - half).max(0.0) as usize..((middle + half).ceil().max(0.0) as usize).min(ink.height);
+    let mut columns = vec![0.0; ink.width];
+    for row in rows {
+        for (column, pixel) in columns.iter_mut().zip(&ink.pixels[row * ink.width..]) {
+            if *pixel > INKED {
+                *column += f64::from(*pixel);
+            }
+        }
+    }
+    Strip {
+        columns,
+        left: piece.left,
+        width: piece.width,
+        characters: piece.characters(),
+    }
+}
+
+impl Ink {
+    /// The same, with each pixel measured from the ground of its own row, as a line can lie on a
+    /// colour of its own. The ground is what most of the row is.
+    pub fn on_its_ground(&self) -> Ink {
+        let pixels = self.pixels.chunks_exact(self.width).flat_map(|row| {
+            let mut counts = [0_u32; 3 * 255 + 1];
+            for pixel in row {
+                counts[usize::from(*pixel)] += 1;
+            }
+            let ground = (0..)
+                .zip(counts)
+                .max_by_key(|(_, count)| *count)
+                .map_or(0, |(ground, _)| ground);
+            row.iter().map(move |pixel| pixel.abs_diff(ground))
+        });
+        Ink {
+            pixels: pixels.collect(),
+            ..*self
         }
     }
 }
@@ -195,6 +307,33 @@ mod tests {
         found[0].left += 3.0;
         tighten(&ink, &mut found, 8.0);
         assert_eq!((found[0].left, found[0].width), (11.0, 158.0));
+    }
+
+    /// The bars of `line` with a cell left empty after each of the `spaces`.
+    fn spaced(text: &str, signs: usize, spaces: &[usize]) -> (Ink, Vec<Fragment>) {
+        let (mut ink, mut found) = line(&vec![8; signs + spaces.len()]);
+        for row in 0..ink.height {
+            for space in spaces {
+                let left = row * ink.width + 10 + space * 8;
+                ink.pixels[left..left + 8].fill(0);
+            }
+        }
+        found[0].text = text.into();
+        (ink, found)
+    }
+
+    #[test]
+    fn spaces_are_where_the_cells_are_empty() {
+        let (ink, mut found) = spaced("fn main () {", 9, &[2, 9]);
+        respace(&ink, &mut found, 8.0);
+        assert_eq!(found[0].text, "fn main() {");
+    }
+
+    #[test]
+    fn a_line_with_a_sign_too_few_keeps_its_spaces() {
+        let (ink, mut found) = spaced("fn man () {", 9, &[2, 9]);
+        respace(&ink, &mut found, 8.0);
+        assert_eq!(found[0].text, "fn man () {");
     }
 
     #[test]

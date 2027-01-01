@@ -53,6 +53,12 @@ try close("v2.13.0 (build 4471)", px: 9, margin: 2, ink: NSColor(white: 0.45, al
 try close("Last updated 3 minutes ago", px: 8, margin: 6, to: dir + "small-8px.png")
 try close("{\n  \"hotkey\": \"control+alt+KeyW\",\n  \"set_up\": true\n}", px: 12, margin: 12, mono: true, ink: NSColor(white: 0.9, alpha: 1), paper: NSColor(white: 0.12, alpha: 1), to: dir + "json-dark.png")
 
+// Brackets alone on their lines, which the engine leaves out.
+try close("int main(void)\n{\n    if (ready)\n    {\n        run(first[0], 2);\n    }\n    return 0;\n}", px: 28, margin: 12, mono: true, to: dir + "lone-braces.png")
+try close("list.forEach(\n  [\n    1, 2\n  ],\n  (item) => {\n    show(item);\n  }\n);", px: 26, margin: 12, mono: true, ink: NSColor(white: 0.9, alpha: 1), paper: NSColor(white: 0.12, alpha: 1), to: dir + "lone-brackets.png")
+// Signs alone on a line that are no brackets.
+try close("let total = 12;\n  ›\nlet next = total + 1;\n  |\nprint(total, next);", px: 26, margin: 12, mono: true, to: dir + "lone-signs.png")
+
 // Key symbols and other common ones, which Vision has no letters for (SPEC: Symbols).
 let symbols = [
   "command": "⌘K", "option": "⌥K", "shift": "⇧K", "return": "⌘⏎", "delete": "⌘⌫", "escape": "⌥⎋",

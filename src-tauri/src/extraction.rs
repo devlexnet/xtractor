@@ -2,6 +2,7 @@
 //! engine behind this one interface (ADR 0002).
 
 mod layout;
+mod lone;
 mod monospace;
 mod symbols;
 #[cfg(target_os = "macos")]
