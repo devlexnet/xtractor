@@ -1,6 +1,6 @@
 [package]
 name = "xtractor"
-version = "0.1.0"
+version = "0.1.1"
 description = "Turns a part of the screen you mark into text, on your own machine."
 authors = ["Alexander Felipe Øines"]
 license = "MIT"

@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.1] - 2027-01-01
+
 ### Fixed
 
 - **Key symbols** come out as on screen: ⌃⌥W was read as `^IW`. Xtractor now reads ⌘ ⌥ ⇧ ⏎ ↩ ⌫ ⌦ ⎋ ⇥ ⇪, ⌃ beside another modifier key, and ← ↓ ✓ ≠, also in a terminal such as Ghostty, where they touch. A lone ⌃ with a letter still comes out as `^`.
@@ -24,5 +26,6 @@ First public release, for macOS 14 or later on Apple Silicon.
 - **Check for updates** (off until you turn it on): Xtractor asks GitHub once a day for the newest version and offers it in the menu bar menu.
 - **Install and update with one command**: `curl -fsSL https://devlexnet.github.io/xtractor/install.sh | bash`. It installs the app only if it carries the maker's signature.
 
-[Unreleased]: https://github.com/devlexnet/xtractor/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/devlexnet/xtractor/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/devlexnet/xtractor/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/devlexnet/xtractor/releases/tag/v0.1.0
