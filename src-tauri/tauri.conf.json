@@ -28,6 +28,9 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "resources": {
+      "src/extraction/fonts/OFL.txt": "JetBrainsMono-OFL.txt"
+    },
     "macOS": {
       "minimumSystemVersion": "14.0",
       "hardenedRuntime": true

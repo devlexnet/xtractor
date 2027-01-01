@@ -30,4 +30,5 @@ Taken 2026-12-12 on macOS 26.6, Apple Silicon, on generated images holding Engli
 - Language correction was measured again on the same Screenshots and stays off: 878 came out exactly right with it and 979 without.
 - Giving the engine the user's languages as a hint changed nothing in the same measurements, so it is not done.
 - Lone signs are the engine's weak spot and stay so: an opening brace alone on a line is often not found, and spaces appear round punctuation in monospaced code (`println! (`).
+- The engine has no letters for key symbols such as ⌘ and ⌥; Xtractor recognises them by their shape ([ADR 0005](0005-key-symbols-by-shape.md)).
 - Look-alike characters in random strings are misread with either setting (`0O1lI` came out as `0011I`), so IDs and hashes in Extracted Text need a second look.

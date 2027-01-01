@@ -116,6 +116,118 @@ fn reads_very_small_type() {
     matches("small-8px.png", "Last updated 3 minutes ago", 1.0);
 }
 
+/// The Hotkey as the website shows it. Vision has no letters for key symbols: the pill came out as
+/// `^IW` or upside down, and of the key caps only the W was found (ADR 0005).
+#[test]
+fn reads_the_hotkey_as_the_website_shows_it() {
+    matches("hotkey-pill.png", "⌃⌥W", 1.0);
+}
+
+#[test]
+fn reads_the_hotkey_on_key_caps() {
+    matches("hotkey-caps.png", "⌃ ⌥ W", 1.0);
+}
+
+#[test]
+fn reads_the_command_key() {
+    matches("symbol-command.png", "⌘K", 1.0);
+}
+
+#[test]
+fn reads_the_option_key() {
+    matches("symbol-option.png", "⌥K", 1.0);
+}
+
+#[test]
+fn reads_the_shift_key() {
+    matches("symbol-shift.png", "⇧K", 1.0);
+}
+
+#[test]
+fn reads_the_return_key() {
+    matches("symbol-return.png", "⌘⏎", 1.0);
+}
+
+#[test]
+fn reads_the_delete_key() {
+    matches("symbol-delete.png", "⌘⌫", 1.0);
+}
+
+#[test]
+fn reads_the_escape_key() {
+    matches("symbol-escape.png", "⌥⎋", 1.0);
+}
+
+#[test]
+fn reads_arrows() {
+    matches("symbol-arrows.png", "← ↓", 1.0);
+}
+
+#[test]
+fn reads_a_check_mark() {
+    matches("symbol-check.png", "✓ Done", 1.0);
+}
+
+#[test]
+fn reads_not_equal() {
+    matches("symbol-not-equal.png", "a ≠ b", 1.0);
+}
+
+#[test]
+fn reads_the_tab_key() {
+    matches("symbol-tab.png", "⇥K", 1.0);
+}
+
+#[test]
+fn reads_the_caps_lock_key() {
+    matches("symbol-caps-lock.png", "⇪K", 1.0);
+}
+
+#[test]
+fn reads_the_forward_delete_key() {
+    matches("symbol-forward-delete.png", "⌦K", 1.0);
+}
+
+#[test]
+fn reads_the_hooked_return_key() {
+    matches("symbol-return-hook.png", "↩K", 1.0);
+}
+
+#[test]
+fn reads_a_key_symbol_in_a_sentence() {
+    matches("symbol-sentence.png", "Press ⌘K to search.", 1.0);
+}
+
+/// Key symbols as a terminal shows them, in a font with symbols of its own, and touching: they came
+/// out as `^TW HTP 1x ⎋`.
+#[test]
+fn reads_key_symbols_in_a_terminal() {
+    matches("terminal-keys.png", "⌃⌥W ⌘⇧P ⌘⏎ ⌥⌫ ⎋", 1.0);
+}
+
+#[test]
+fn reads_key_symbols_in_a_light_terminal() {
+    matches("terminal-keys-light.png", "⌃⌥W ⌘⇧P ⌘⏎ ⌥⌫ ⎋", 1.0);
+}
+
+#[test]
+fn reads_key_symbols_in_a_sentence_in_a_terminal() {
+    matches("terminal-sentence.png", "use ⌥⌫ to delete a word", 1.0);
+}
+
+#[test]
+fn code_in_a_terminal_stays_as_it_is() {
+    matches("terminal-code.png", "if (a != b && c <= d) { x += 1; }", 1.0);
+}
+
+/// Ordinary signs shaped like key symbols stay as they are. `-m` is much like ⇥.
+#[test]
+fn signs_like_key_symbols_stay_as_they_are() {
+    matches("option-letter.png", "git commit -m 'one'", 1.0);
+    matches("caret-key.png", "Press ^C to stop.", 1.0);
+    matches("caret-power.png", "x^2 + y^2", 1.0);
+}
+
 /// The engine gives a key and its value as two pieces and the braces out of order; they come out
 /// as seen. It still drops the opening brace and reads the W as w, which the floor allows for.
 #[test]
