@@ -95,7 +95,7 @@ pub fn tighten(ink: &Ink, fragments: &mut [Fragment], cell: f64) {
 /// Puts the spaces within each piece where its cells are empty. The engine adds some, as in
 /// `main ()`, and leaves some out. `ink` is as `on_its_ground` gives it, and the pieces are
 /// tightened.
-pub fn respace(ink: &Ink, fragments: &mut [Fragment], cell: f64) {
+pub fn respace(ink: &Ink, fragments: &mut Vec<Fragment>, cell: f64) {
     // Single letters with a space between each fit a grid of every other cell as well.
     let mut heights: Vec<f64> = fragments.iter().map(|piece| piece.height).collect();
     heights.sort_by(f64::total_cmp);
@@ -105,11 +105,47 @@ pub fn respace(ink: &Ink, fragments: &mut [Fragment], cell: f64) {
     {
         return;
     }
-    for piece in fragments {
+    for piece in fragments.iter_mut() {
         if let Some(text) = respaced(ink, piece, cell) {
             piece.text = text;
         }
     }
+    join(ink, fragments, cell);
+}
+
+/// Makes one piece of two beside each other, as the engine sometimes gives `main` and `()` apart.
+/// Only done where the two together have as many signs as cells with ink, which then tell whether
+/// there is a space between them.
+fn join(ink: &Ink, fragments: &mut Vec<Fragment>, cell: f64) {
+    /// Pieces farther apart than this many cells are columns.
+    const APART: f64 = 3.0;
+    fragments.sort_by(|a, b| a.left.total_cmp(&b.left));
+    let mut joined: Vec<Fragment> = Vec::with_capacity(fragments.len());
+    for piece in fragments.drain(..) {
+        let before = joined
+            .iter_mut()
+            .rev()
+            .find(|before| before.beside(&piece) && (piece.left - before.left - before.width).abs() < cell * APART);
+        let both = before.and_then(|before| {
+            let (top, left) = (before.top.min(piece.top), before.left);
+            let right = (left + before.width).max(piece.left + piece.width);
+            let bottom = (before.top + before.height).max(piece.top + piece.height);
+            let mut both = Fragment {
+                text: format!("{} {}", before.text, piece.text),
+                left,
+                top,
+                width: right - left,
+                height: bottom - top,
+            };
+            both.text = respaced(ink, &both, cell)?;
+            *before = both;
+            Some(())
+        });
+        if both.is_none() {
+            joined.push(piece);
+        }
+    }
+    *fragments = joined;
 }
 
 /// None unless there are as many cells with ink as signs, so that each sign has a cell of its own.
@@ -375,6 +411,21 @@ mod tests {
             respace(&ink, &mut found, 8.0);
             assert_eq!(found[0].text, "fn main() {", "{shift}");
         }
+    }
+
+    #[test]
+    fn two_pieces_of_a_word_are_joined() {
+        let (ink, found) = spaced("", 9, &[2, 9]);
+        let cut = |text: &str, from: f64, cells: f64| Fragment {
+            text: text.into(),
+            left: 11.0 + from * 8.0,
+            width: cells * 8.0 - 2.0,
+            ..found[0].clone()
+        };
+        let mut apart = vec![cut("() {", 7.0, 4.0), cut("fn main", 0.0, 7.0)];
+        respace(&ink, &mut apart, 8.0);
+        let texts: Vec<&str> = apart.iter().map(|piece| piece.text.as_str()).collect();
+        assert_eq!(texts, ["fn main() {"]);
     }
 
     #[test]

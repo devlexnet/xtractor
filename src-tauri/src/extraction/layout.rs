@@ -22,7 +22,7 @@ impl Fragment {
     }
 
     /// Whether the two sit on one line: their middles are closer than half the lower one's height.
-    fn beside(&self, other: &Fragment) -> bool {
+    pub fn beside(&self, other: &Fragment) -> bool {
         (self.middle() - other.middle()).abs() < self.height.min(other.height) / 2.0
     }
 }
