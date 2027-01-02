@@ -98,13 +98,13 @@ fn reads_code_without_rewriting_it() {
 }
 
 /// The engine leaves out most brackets alone on a line, here the first `{`. The floor allows for the
-/// `]` it reads as an l.
+/// `]` it reads as an l and, on some Macs, the 0 as ø, but not for a bracket left out.
 #[test]
 fn reads_braces_alone_on_a_line() {
     matches(
         "lone-braces.png",
         "int main(void)\n{\n    if (ready)\n    {\n        run(first[0], 2);\n    }\n    return 0;\n}",
-        0.98,
+        0.97,
     );
 }
 

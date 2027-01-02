@@ -31,16 +31,17 @@ Taken 2026-12-12 on macOS 26.6, Apple Silicon, on generated images holding Engli
 - Giving the engine the user's languages as a hint changed nothing in the same measurements, so it is not done.
 - The engine puts spaces round punctuation in monospaced code (`println! (`). The same grid as for the indentation shows which cells are empty, and the spaces are put there and nowhere else, but only where a line has as many filled cells as signs, so that each sign is known to have its own.
 - The engine leaves out most brackets alone on a line, but reads the same sign after a word. So small pieces of ink that no text accounts for are read again, all in one picture, each after a word. A piece is kept only if it is read as brackets and bends the way its first bracket does. This is done only in monospaced text, as elsewhere such a piece may be anything.
-- Both were measured 2027-01-01 on macOS 26 on 1,326 generated Screenshots of real code in seven fonts, half of them kept aside while the rules were made. In those 660, two fonts of which were not in the other half:
+- Both were measured 2027-01-02 on macOS 26 on 664 generated Screenshots of real code in seven fonts, two of which were never used while the rules were made:
 
   | | The engine's own | With both |
   |---|---|---|
-  | `{` `[` `(` alone on a line, found | 80 of 257 | 214 of 257 |
-  | `}` `],` `);` and such, found | 247 of 505 | 449 of 505 |
-  | Lines with a space too many or too few | 209 | 44 |
-  | Lines exactly right | 2,844 of 4,495 | 3,362 of 4,495 |
-  | Wrong brackets alone on a line | 3 | 11 |
+  | `{` `[` `(` alone on a line, found | 62 of 258 | 226 of 258 |
+  | `}` `],` `);` and such, found | 212 of 493 | 420 of 493 |
+  | Lines with a space too many or too few | 183 | 33 |
+  | Lines exactly right | 2,760 of 4,460 | 3,303 of 4,460 |
+  | Wrong brackets alone on a line | 2 | 7 |
 
-  Seven of the eight wrong brackets more are in small Courier New, mostly `{` taken for `(`. Of 6,019 Screenshots from earlier measurements, of ordinary text, code and symbols, 26 changed: 19 came closer to what is on screen and 7 further from it. A screen of 5K full of code takes about 0.14 s longer; a usual Capture no longer than before. ⟩ alone on a line comes out as ).
+  The five wrong brackets more are `{` taken for `(` in small Courier New and Andale Mono. Of 400 Screenshots of ordinary text, two changed, both for the better. Before the rows of a line were told by its ink, as below, 26 of 6,019 Screenshots from earlier measurements changed, 7 of them for the worse. A screen of 5K full of code takes about 0.14 s longer; a usual Capture no longer than before. ⟩ alone on a line comes out as ).
+- The engine's box round a line can be half a character too high or too low, more so on macOS 15, so the rows of a line are told by its ink.
 - The engine has no letters for key symbols such as ⌘ and ⌥; Xtractor recognises them by their shape ([ADR 0005](0005-key-symbols-by-shape.md)).
 - Look-alike characters in random strings are misread with either setting (`0O1lI` came out as `0011I`), so IDs and hashes in Extracted Text need a second look.

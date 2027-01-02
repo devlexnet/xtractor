@@ -6,6 +6,8 @@
 //! lines that meets almost no ink. In ordinary type any such grid cuts through letters. The widths
 //! of the lines alone don't tell: a centred heading over a line of text often looks like code.
 
+use std::ops::Range;
+
 use super::layout::Fragment;
 use super::symbols::SYMBOLS;
 
@@ -154,8 +156,7 @@ fn respaced(ink: &Ink, piece: &Fragment, cell: f64) -> Option<String> {
 
 /// A piece's line without what reaches into it from the lines above and below.
 fn line(ink: &Ink, piece: &Fragment, cell: f64) -> Strip {
-    let (middle, half) = (piece.top + piece.height / 2.0, (piece.height / 2.0).min(cell * 0.85));
-    let rows = (middle - half).max(0.0) as usize..((middle + half).ceil().max(0.0) as usize).min(ink.height);
+    let rows = rows(ink, piece, cell);
     let mut columns = vec![0.0; ink.width];
     for row in rows {
         for (column, pixel) in columns.iter_mut().zip(&ink.pixels[row * ink.width..]) {
@@ -170,6 +171,33 @@ fn line(ink: &Ink, piece: &Fragment, cell: f64) -> Strip {
         width: piece.width,
         characters: piece.characters(),
     }
+}
+
+/// The rows a piece's ink is in. The engine's box can be half a character too high or too low, so
+/// they are counted from its middle to the first clear row each way. Where lines touch there is none,
+/// and the box has to do.
+fn rows(ink: &Ink, piece: &Fragment, cell: f64) -> Range<usize> {
+    /// The highest a line's ink is, in widths of a character.
+    const HIGHEST: f64 = 2.2;
+    let middle = piece.top + piece.height / 2.0;
+    let row = |y: f64| (y.max(0.0) as usize).min(ink.height);
+    let (left, right) = (
+        piece.left.max(0.0) as usize,
+        (piece.left + piece.width).max(0.0) as usize,
+    );
+    let clear = |y: &usize| {
+        let pixels = &ink.pixels[y * ink.width..(y + 1) * ink.width];
+        pixels[left.min(ink.width)..right.min(ink.width)]
+            .iter()
+            .all(|pixel| *pixel <= INKED)
+    };
+    let top = (0..row(middle)).rev().find(clear).map_or(0, |y| y + 1);
+    let bottom = (row(middle)..ink.height).find(clear).unwrap_or(ink.height);
+    if top < bottom && (bottom - top) as f64 <= cell * HIGHEST {
+        return top..bottom;
+    }
+    let half = (piece.height / 2.0).min(cell * 0.85);
+    row(middle - half)..row((middle + half).ceil())
 }
 
 impl Ink {
@@ -327,6 +355,26 @@ mod tests {
         let (ink, mut found) = spaced("fn main () {", 9, &[2, 9]);
         respace(&ink, &mut found, 8.0);
         assert_eq!(found[0].text, "fn main() {");
+    }
+
+    /// On macOS 15 the box of `fn main () {` was off, and the line kept its space.
+    #[test]
+    fn a_box_too_high_or_too_low_does_not_matter() {
+        let (one, found) = spaced("fn main () {", 9, &[2, 9]);
+        // Another line, with no spaces, four rows below.
+        let (other, _) = line(&[8; 11]);
+        let ink = Ink {
+            width: one.width,
+            height: 24,
+            pixels: [one.pixels, vec![0; 4 * one.width], other.pixels].concat(),
+        };
+        for shift in [-4.0, -2.0, 0.0, 2.0, 4.0] {
+            let mut found = found.clone();
+            found[0].top += shift;
+            found[0].height += 1.0;
+            respace(&ink, &mut found, 8.0);
+            assert_eq!(found[0].text, "fn main() {", "{shift}");
+        }
     }
 
     #[test]
