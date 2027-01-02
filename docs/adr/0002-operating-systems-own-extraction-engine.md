@@ -29,6 +29,20 @@ Taken 2026-12-12 on macOS 26.6, Apple Silicon, on generated images holding Engli
 - The engine gives no indentation. It is put back where the text is monospaced, which is told by whether a grid of equal cells can be laid between the letters. Measured 2026-12-19 on 1,440 generated Screenshots (756 of code, 684 of ordinary text, much of it centred or right-aligned): no ordinary text was given indentation; where every line of the code was found, the indentation was right in 621 and left out in 20, and wrong in one, where the engine had misread a line. Judging by the average width of each line's characters instead gave false indentation to nearly half of the centred and right-aligned Screenshots it was not tuned on.
 - Language correction was measured again on the same Screenshots and stays off: 878 came out exactly right with it and 979 without.
 - Giving the engine the user's languages as a hint changed nothing in the same measurements, so it is not done.
-- Lone signs are the engine's weak spot and stay so: an opening brace alone on a line is often not found, and spaces appear round punctuation in monospaced code (`println! (`).
+- The engine puts spaces round punctuation in monospaced code (`println! (`). The same grid as for the indentation shows which cells are empty, and the spaces are put there and nowhere else, but only where a line has as many filled cells as signs, so that each sign is known to have its own.
+- The engine leaves out most brackets alone on a line, but reads the same sign after a word. So small pieces of ink that no text accounts for are read again, all in one picture, each after a word. A piece is kept only if it is read as brackets and bends the way its first bracket does. This is done only in monospaced text, as elsewhere such a piece may be anything.
+- Both were measured 2027-01-02 on macOS 26 on 664 generated Screenshots of real code in seven fonts, two of which were never used while the rules were made:
+
+  | | The engine's own | With both |
+  |---|---|---|
+  | `{` `[` `(` alone on a line, found | 62 of 258 | 226 of 258 |
+  | `}` `],` `);` and such, found | 212 of 493 | 420 of 493 |
+  | Lines with a space too many or too few | 183 | 21 |
+  | Lines exactly right | 2,760 of 4,460 | 3,315 of 4,460 |
+  | Wrong brackets alone on a line | 2 | 7 |
+
+  The five wrong brackets more are `{` taken for `(` in small Courier New and Andale Mono. Of 400 Screenshots of ordinary text, two changed, both for the better. Before the rows of a line were told by its ink, as below, 26 of 6,019 Screenshots from earlier measurements changed, 7 of them for the worse. A screen of 5K full of code takes about 0.14 s longer; a usual Capture no longer than before. ⟩ alone on a line comes out as ).
+- The engine's box round a line can be half a character too high or too low, more so on macOS 15, so the rows of a line are told by its ink.
+- The engine sometimes gives one line as two pieces, as `main` and `() {`. In monospaced text they are made one where the same count of signs and cells agrees, which tells whether a space is between them. Judging by the gap between the two boxes instead made more lines wrong (68) than it put right.
 - The engine has no letters for key symbols such as ⌘ and ⌥; Xtractor recognises them by their shape ([ADR 0005](0005-key-symbols-by-shape.md)).
 - Look-alike characters in random strings are misread with either setting (`0O1lI` came out as `0011I`), so IDs and hashes in Extracted Text need a second look.

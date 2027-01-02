@@ -41,12 +41,13 @@
 Each part of how text is read was measured on generated Screenshots before it was kept, on macOS 26 on Apple Silicon. The full numbers and what was turned down are in [ADR 0002](docs/adr/0002-operating-systems-own-extraction-engine.md).
 
 - **Indentation**: of 1,440 Screenshots, 756 of code and 684 of ordinary text (much of it centred or right-aligned), no ordinary text was given indentation. Where every line of the code was found, the indentation was right in 621, left out in 20, and wrong in one, where the engine had misread the line.
+- **Spaces and lone brackets in code**: in 664 Screenshots of real code in seven monospaced fonts, 12 to 32 px, brackets alone on a line, such as `{` and `},`, were found 646 times of 751, against 274 as the engine reads them, and 21 lines had a space too many or too few, against 183. Of 4,460 lines, 3,315 came out exactly right, against 2,760.
 - **Text at the edge of what you marked**: 60 of 72 Screenshots came out exactly right with a border added round the picture, against 50 without.
 - **Small type**, 8 to 13 px as on a display that is not Retina: 108 of 135 exactly right when small lines are read again at three times the size, against 94 read once.
 - **Key symbols**, such as ⌘ ⌥ ⇧ ⏎ ⌫ ⎋, which Apple Vision cannot read and Xtractor recognises by their shape: in the Mac's own fonts 1,085 of 1,120 Screenshots with them came out right, against none without this. In JetBrains Mono, as the terminal Ghostty shows them, 136 of 144 did, against 14. Of 5,227 without them, one came out differently. See [ADR 0005](docs/adr/0005-key-symbols-by-shape.md).
 - **Speed**: in the measurement in [ADR 0004](docs/adr/0004-the-systems-own-crosshair.md), the text was on the clipboard 220 ms after macOS handed over the Screenshot, in one Capture of two lines.
 
-Known weak spots: key symbols in other fonts that draw them their own way may be misread, `⌃` alone with a letter comes out as `^`, `↑` and `±` are often misread, an opening brace alone on a line is often missed, a space may appear before brackets in code (`main ()`), and look-alike characters in random strings (`0O1lI`) can be misread, so check IDs and hashes. CI reads the Screenshots in [src-tauri/tests/fixtures](src-tauri/tests/fixtures) on macOS 15 and 26, and fails if any comes out worse than its floor.
+Known weak spots: key symbols in other fonts that draw them their own way may be misread, `⌃` alone with a letter comes out as `^`, `↑` and `±` are often misread, a bracket alone on a line may be missed in small type or, in small Courier New or Andale Mono, taken for another (`{` for `(`), and look-alike characters in random strings (`0O1lI`) can be misread, so check IDs and hashes. CI reads the Screenshots in [src-tauri/tests/fixtures](src-tauri/tests/fixtures) on macOS 15 and 26, and fails if any comes out worse than its floor.
 
 ## Install
 

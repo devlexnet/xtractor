@@ -22,7 +22,7 @@ impl Fragment {
     }
 
     /// Whether the two sit on one line: their middles are closer than half the lower one's height.
-    fn beside(&self, other: &Fragment) -> bool {
+    pub fn beside(&self, other: &Fragment) -> bool {
         (self.middle() - other.middle()).abs() < self.height.min(other.height) / 2.0
     }
 }
@@ -84,7 +84,7 @@ fn start(first: &Fragment, cell: f64) -> f64 {
 
 /// The engine sometimes gives a sign standing alone, a closing brace for one, in its East Asian
 /// full-width form. In a line with no East Asian writing in it, such signs are made plain again.
-fn narrow(line: &str) -> String {
+pub fn narrow(line: &str) -> String {
     let east_asian = |c: char| matches!(c, '\u{3040}'..='\u{30FF}' | '\u{3400}'..='\u{9FFF}' | '\u{AC00}'..='\u{D7AF}' | '\u{FF66}'..='\u{FFDC}');
     if line.chars().any(east_asian) {
         return line.to_string();

@@ -4,6 +4,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- **Brackets alone on a line** in code, such as `{` and `},`, come out. Most of them were left out before.
+- **Spaces in code** come out as on screen: `main()` was often read as `main ()`.
+
 ## [0.1.1] - 2027-01-01
 
 ### Fixed

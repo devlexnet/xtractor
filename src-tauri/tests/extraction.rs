@@ -90,14 +90,42 @@ fn the_engine_reads_what_this_mac_must() {
     }
 }
 
-/// The indentation is put back, as the engine gives none. It reads monospaced `main()` as `main ()`.
+/// The indentation is put back, as the engine gives none, and the spaces it adds are taken out: it
+/// reads monospaced `main()` as `main ()`.
 #[test]
 fn reads_code_without_rewriting_it() {
-    // macOS 15's engine, known by its lack of Norwegian, adds a space in `println! (` as well. It
-    // did not before the Screenshot got its border, which is worth more than that space.
-    let newer = languages().iter().any(|language| language == "nb-NO");
-    let floor = if newer { 0.97 } else { 0.94 };
-    matches("code.png", "fn main() {\n    println!(\"hello {}\", 42);\n}", floor);
+    matches("code.png", "fn main() {\n    println!(\"hello {}\", 42);\n}", 1.0);
+}
+
+/// The engine leaves out most brackets alone on a line, here the first `{`. The floor allows for the
+/// `]` it reads as an l and, on some Macs, the 0 as ø, but not for a bracket left out.
+#[test]
+fn reads_braces_alone_on_a_line() {
+    matches(
+        "lone-braces.png",
+        "int main(void)\n{\n    if (ready)\n    {\n        run(first[0], 2);\n    }\n    return 0;\n}",
+        0.97,
+    );
+}
+
+/// Here it left out `[`, `],` and `}`. The `],` is still missing, which the floor allows for.
+#[test]
+fn reads_brackets_alone_on_a_line() {
+    matches(
+        "lone-brackets.png",
+        "list.forEach(\n  [\n    1, 2\n  ],\n  (item) => {\n    show(item);\n  }\n);",
+        0.92,
+    );
+}
+
+/// Signs alone on a line that are no brackets, as a cursor, don't become any.
+#[test]
+fn signs_alone_on_a_line_do_not_become_brackets() {
+    let Ok(Extraction::Text(text)) = read("lone-signs.png") else {
+        panic!("no text");
+    };
+    let alone = |line: &str| !line.trim().is_empty() && line.trim().chars().all(|sign| "{}()[]".contains(sign));
+    assert!(!text.lines().any(alone), "{text:?}");
 }
 
 /// A Region marked close round the text: before the Screenshot was given a border, the first line
@@ -229,13 +257,13 @@ fn signs_like_key_symbols_stay_as_they_are() {
 }
 
 /// The engine gives a key and its value as two pieces and the braces out of order; they come out
-/// as seen. It still drops the opening brace and reads the W as w, which the floor allows for.
+/// as seen. It reads the W as w, which the floor allows for.
 #[test]
 fn puts_pieces_back_in_their_lines() {
     matches(
         "json-dark.png",
         "{\n  \"hotkey\": \"control+alt+KeyW\",\n  \"set_up\": true\n}",
-        0.93,
+        0.98,
     );
 }
 
